@@ -41,19 +41,54 @@
 
 ## ใครเป็น Source of Truth
 
-| โหมด | ใครคำนวณผลรอบ | หมายเหตุ |
+| โหมด | ใครรัน match state machine | หมายเหตุ |
 |---|---|---|
 | Solo vs Bot | mobile (game-core local) | เล่น offline ได้ |
 | Local Split-screen | mobile (game-core local) | 2 คนบนเครื่องเดียว |
-| Online PvP | **server** (game-core ใน `game-room`) | client ส่งเฉพาะคำตอบ, server จับเวลาและ broadcast ผล |
+| Online PvP | **server** (game-core ใน `game-room`) | client ส่งเฉพาะคำตอบ, server จับเวลา resolve และ broadcast ผล — ไม่มี rollback HP |
 
-## Data flow — PvP หนึ่งรอบ
+## Match state machine (`packages/game-core/src/match.ts`)
 
-1. server ส่ง `question:next` (คำ + ตัวเลือก ไม่มีเฉลย) พร้อมบันทึกเวลาเริ่มของ server
-2. client แต่ละฝั่งส่ง `answer:submit` (เฉพาะ choice)
-3. server ตรวจคำตอบ, คำนวณ `answeredAtMs` จาก clock ของตัวเอง, เรียก `game-core` resolve (hit / combo / block / damage / difficulty)
-4. server broadcast `battle:resolve` → client เล่น animation (damage number, hit label, HP bar)
-5. HP ฝั่งใดหมด → `battle:end` และบันทึก `Match` / `MatchRound` ลง PostgreSQL
+ทุกโหมดใช้ reducer ชุดเดียวกัน ต่างกันแค่ว่าใครเรียก (mobile หรือ server) — สเปก: `docs/GAME_DESIGN.md` §3.5
+
+```text
+createMatchState(startedAtMs, config?) ──► MatchState
+submitAnswer(state, side, { correct, questionLevel }, nowMs) ──► { state, events[] }
+tick(state, nowMs) ──► { state, events[] }
+
+MatchEvent: ATTACK_PENDING · HIT · BLOCK · WRONG · ANSWER_REJECTED · MATCH_END
+```
+
+- pure + deterministic: รับ `nowMs` จากผู้เรียก ไม่อ่าน clock เอง, ไม่ mutate state เดิม
+- ผู้เรียกต้อง `tick` ให้ทันเวลา: ตั้ง timer ไปที่ `pendingHit.resolvesAtMs` และ `endsAtMs` (หรือ tick ทุก ~50ms) แล้วส่ง events ออกไป
+- events → Socket.io (PvP) หรือ → animation/SFX/haptics (local) แบบ 1:1 (ดู mapping ใน `docs/API_SOCKET_EVENTS.md`)
+
+## Data flow — PvP (คิวคำศัพท์อิสระ + Pending Hit Window)
+
+แต่ละฝั่งมีคิวคำถามของตัวเอง ไม่มี "รอบ" ร่วมกัน
+
+```text
+ Client A                     Server (game-room)                         Client B
+    │ ◄── question:next (A) ───── เลือกคำตาม A.currentLevel                    │
+    │                             ──── question:next (B) ──────────────────────►│
+    │ ── answer:submit ─────────► ตรวจคำตอบ (server clock = nowMs)               │
+    │                             submitAnswer() → ATTACK_PENDING               │
+    │ ◄── attack:pending ──────── broadcast ───────── attack:pending ──────────►│  A พุ่งเข้าไป (600ms)
+    │                                                                           │
+    │        กรณี 1: B ตอบถูกภายใน 600ms                                        │
+    │                             ◄──────────────────────── answer:submit ──────│
+    │ ◄── battle:resolve(BLOCK) ─ submitAnswer() → BLOCK ── battle:resolve ────►│  ปะทะกลางทาง
+    │                                                                           │
+    │        กรณี 2: ครบ 600ms ไม่มีใคร block                                   │
+    │ ◄── battle:resolve(HIT) ─── tick() → HIT (+MATCH_END ถ้า KO) ────────────►│  ดาเมจถึงตัว
+    │ ◄── question:next (A) ───── ออกคำถามข้อถัดไปของ A หลัง resolve             │
+```
+
+1. server ออก `question:next` ให้แต่ละฝั่งแยกกัน ตาม `currentLevel` ของฝั่งนั้น (สร้างตัวเลือกด้วย `pickDistractors` + `buildChoices` และไม่ส่งเฉลย)
+2. client ส่ง `answer:submit` (เฉพาะ `choiceIndex`) → server ตรวจถูก/ผิด แล้วเรียก `submitAnswer` ด้วย clock ของ server
+3. ตอบถูก → `attack:pending` broadcast ทั้งห้อง; ตอบผิด → `answer:result` (เฉลย + lockout) แล้วออกคำถามใหม่หลัง `lockoutUntil`
+4. `tick` ที่ `resolvesAtMs` → `battle:resolve` (`HIT`) หรือคำตอบถูกของอีกฝั่งใน window → `battle:resolve` (`BLOCK`)
+5. KO หรือ `endsAtMs` → `battle:end` แล้วบันทึกผลลง PostgreSQL
 
 ## Mobile offline vocab
 

@@ -1,6 +1,6 @@
 # PROGRESS
 
-- **Current Phase:** Phase 1 (`packages/game-core`) — สูตรตามสเปกเสร็จ, รอตัดสินใจเรื่อง timing ของ BLOCK
+- **Current Phase:** Phase 1 (`packages/game-core`) เสร็จในเชิงโค้ด — รอรันเทสใน repo จริง แล้วไป Phase 2
 - **Last Updated:** 2026-12-17
 
 > อ่านไฟล์นี้ทุกครั้งที่เริ่ม session และอัปเดตตอนจบ (ดู skill `session-progress-sync`)
@@ -30,8 +30,9 @@
 - [x] `resolveHit`, `applyDamageTaken`, `applyWrongAnswer`, `resolveBlock`, `isLockedOut` (§3.2, §3.3)
 - [x] `determineMatchResult` (§3.4)
 - [x] `pickDistractors`, `buildChoices`, seeded RNG + `shuffle` (§4)
-- [x] Unit tests 42 ตัว ผ่าน (รันด้วย vitest 3 + tsc ใน scratchpad copy ไม่ใช่ผ่าน `pnpm test` ใน repo)
-- [ ] ตัดสินใจ timing ของ BLOCK กับคิวคำถามแยกกัน แล้วทำ match reducer (`submitAnswer` / `tick`) — ดู Open Decisions
+- [x] ตัดสินใจ BLOCK timing = Pending Hit Window แบบ (A) → ADR-006, GAME_DESIGN §3.5
+- [x] Match reducer: `createMatchState`, `submitAnswer`, `tick`, `pendingHit`, events (`ATTACK_PENDING`/`HIT`/`BLOCK`/`WRONG`/`ANSWER_REJECTED`/`MATCH_END`)
+- [x] Unit tests 64 ตัว ผ่าน (รันด้วย vitest 3.2.7 + tsc 5 ใน scratchpad copy ไม่ใช่ผ่าน `pnpm test` ใน repo)
 - [ ] รัน `pnpm --filter @vocab-battle/game-core test` ใน repo จริงหลัง `pnpm install`
 
 ## Phase 2 — Backend Monolith (`apps/server`)
@@ -77,12 +78,9 @@
 - **Prisma 6 vs 7:** ตั้งไว้ Prisma 6 (schema แบบ `url = env(...)`) เพื่อความเรียบง่าย; Prisma 7 เปลี่ยนวิธีตั้ง datasource — พิจารณาอัปเกรดภายหลัง
 - **Auth:** guest-first หรือบังคับ login, password vs OAuth
 - **ตัวเลขสมดุลเกม:** ยึด `docs/GAME_DESIGN.md` แล้ว — ยังต้อง playtest (ตอนนี้ตอบถูก 5 ข้อติดกัน = KO คู่แข่งที่ HP เต็ม)
-- **⚠️ BLOCK timing (สำคัญ):** สเปกบอกว่า "ตอบถูก = โจมตีทันที" และ "ตอบถูกห่างกัน ≤ 600ms = BLOCK" ซึ่งชนกัน เพราะตอนที่ฝั่งแรกตอบ ยังไม่รู้ว่าอีกฝั่งจะตอบถูกภายใน 600ms หรือไม่ ทางเลือก: (A) พักการโจมตีไว้ 600ms ก่อนตัดสิน (B) โจมตีทันทีแล้วหักล้างย้อนหลัง (C) BLOCK เฉพาะตอนที่อีกฝั่งยังเล่นแอนิเมชันโจมตีอยู่
-- **BLOCK กับ `correctCount`:** โค้ดนับข้อที่ติด BLOCK เป็นข้อที่ตอบถูก (+1) เพราะสเปกไม่ได้ระบุ — ยืนยัน
-- **DOUBLE_KO:** เกิดได้เมื่อ `BLOCK_DAMAGE_MULTIPLIER > 0` เท่านั้น ตอนนี้ตัดสินเป็น DRAW — ยืนยัน
-- **Distractor ±1 level:** โค้ดยังบังคับ `partOfSpeech` เดียวกันเมื่อขยายไป ±1 level — ยืนยัน
-- **Prisma `Vocabulary.distractors`:** สเปก §4 สร้างตัวเลือกหลอกจากคลังแบบ dynamic → คอลัมน์ `distractors` อาจไม่จำเป็น (หรือใช้เป็น override) — ยังไม่ได้แก้ schema
-- **docs/API_SOCKET_EVENTS.md + ARCHITECTURE.md** ยังเขียนแบบ "รอบเดียวกัน คำเดียวกัน" ต้องแก้เป็นคิวแยกกันหลังตัดสินเรื่อง BLOCK timing
+- **กติกาย่อยของ §3.5 ที่ผมกำหนดเอง (รอยืนยันตอน playtest):** ผู้โจมตีตอบไม่ได้ระหว่างชาร์จ (`ATTACK_IN_PROGRESS`), hit ที่ค้างตอนหมดเวลาลงเป็น buzzer-beater ที่ `endsAt`, เหตุการณ์ ms เดียวกันตัดสินตามลำดับที่ server ประมวลผล
+- **Prisma `MatchRound` ไม่เข้ากับคิวอิสระ:** model ปัจจุบันเก็บคำตอบ p1/p2 ต่อ "รอบ" แต่เกมไม่มีรอบร่วมแล้ว → ควรเปลี่ยนเป็น log ต่อคำตอบ/เหตุการณ์ (เช่น `MatchAnswer` + `MatchEvent`) ใน Phase 2 — ยังไม่ได้แก้ schema
+- **Latency ใน PvP:** BLOCK window 600ms วัดจาก server clock ผู้เล่นที่ ping สูงจะ block ได้ยากกว่า — ประเมินหลัง playtest
 - **แหล่งคลังคำศัพท์ EN–TH** และ license ของข้อมูล
 
 ## Session Log
@@ -91,6 +89,8 @@
 
 2. **2026-12-17** — รับ Game Design & Balance Spec → `docs/GAME_DESIGN.md`; เขียน `packages/game-core` ตามสเปก (constants, damage, block, difficulty, player state transitions, match result, distractors, seeded RNG) + 42 unit tests; อัปเดต skill `game-core-rules`, CLAUDE.md, README เทสผ่านใน scratchpad copy (vitest 3.2.7 + tsc 5) ยังไม่ได้รันผ่าน pnpm ใน repo
 
+3. **2026-12-17** — ตัดสินใจ BLOCK timing แบบ (A) Pending Hit Window (ADR-006); เพิ่ม match reducer `createMatchState`/`submitAnswer`/`tick` ใน `packages/game-core/src/match.ts` + types; เทสรวม 64 ตัวผ่าน (vitest 3.2.7 + tsc ใน scratchpad copy); อัปเดต GAME_DESIGN §1/§3.3/§3.4/§3.5/§4, ARCHITECTURE (state machine + PvP flow แบบคิวอิสระ), API_SOCKET_EVENTS (`attack:pending`, `battle:resolve` HIT/BLOCK, `answer:result`), mark `Vocabulary.distractors` เป็น optional override (`@default([])`) — ยังไม่ได้รัน `prisma format`/migrate
+
 ## Next Recommended Task
 
-ตัดสินใจเรื่อง **BLOCK timing** (ดู Open Decisions) แล้วทำ match reducer ใน `packages/game-core/src/match.ts`: `createMatchState`, `submitAnswer(state, side, correct, questionLevel, nowMs)`, `tick(state, nowMs)` + unit tests — ใช้ skill `game-core-rules`
+รัน `pnpm install` + `pnpm --filter @vocab-battle/game-core typecheck && pnpm --filter @vocab-battle/game-core test` ให้ผ่านใน repo จริง แล้วเริ่ม **Phase 2: ปรับ Prisma schema ให้เข้ากับคิวอิสระ (`MatchRound` → log ต่อคำตอบ/เหตุการณ์) + migration แรก** — ใช้ skill `monolith-module`

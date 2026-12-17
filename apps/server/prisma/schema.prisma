@@ -67,8 +67,9 @@ model Vocabulary {
   partOfSpeech    PartOfSpeech
   /// 1 (ง่าย) .. 5 (ยาก) — ต้องตรงกับ MIN/MAX_DIFFICULTY ใน @vocab-battle/game-core
   difficultyLevel Int
-  /// ตัวเลือกหลอก (ความหมายภาษาไทยที่ผิด)
-  distractors     String[]
+  /// DEPRECATED สำหรับการสร้างตัวเลือกปกติ — ตัวเลือกหลอกสร้างแบบ dynamic จากคลังด้วย
+  /// game-core `pickDistractors` (GAME_DESIGN.md §4). ใช้เป็น manual override ได้ (ว่าง = ไม่ override)
+  distractors     String[]     @default([])
   exampleEn       String?
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt

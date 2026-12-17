@@ -16,7 +16,7 @@ description: ใช้เมื่อออกแบบ แก้ไข หร�
 | `combo.ts` | `calculateDamage`, `calculateBlockDamage`, `toHitLabel`, `isBlock` | §3.1, §3.3 |
 | `difficulty.ts` | `clampDifficulty`, `levelAfterCorrect`, `levelAfterWrong` | §3.2 |
 | `battle.ts` | การเปลี่ยน `PlayerState`: `resolveHit`, `applyDamageTaken`, `applyWrongAnswer`, `resolveBlock`, `isLockedOut` | §3.2, §3.3 |
-| `match.ts` | `determineMatchResult` (KO / TIME_UP tiebreakers / DRAW) | §3.4 |
+| `match.ts` | `determineMatchResult` + match reducer `createMatchState` / `submitAnswer` / `tick` (Pending Hit Window) | §3.4, §3.5 |
 | `choices.ts` | `pickDistractors`, `buildChoices` | §4 |
 | `rng.ts` | `createSeededRng`, `shuffle`, `randomInt` | — |
 
@@ -43,6 +43,7 @@ description: ใช้เมื่อออกแบบ แก้ไข หร�
 - [ ] difficulty: ขึ้นทุก `DIFFICULTY_STEP_CORRECT` combo, ลง 1 เมื่อผิด, อยู่ใน MIN..MAX
 - [ ] โดนตี: HP ไม่ติดลบ, combo แตก, level ไม่ลด
 - [ ] ตอบผิด: HP ไม่ลด, lockout ถึง `now + WRONG_LOCKOUT_MS` (exclusive)
-- [ ] ผลแมตช์: KO, tiebreak HP → maxCombo → correctCount → DRAW
+- [ ] ผลแมตช์: KO, DOUBLE_KO = DRAW, tiebreak HP → maxCombo → correctCount → DRAW
+- [ ] timeline (§3.5): pending ไม่ลด HP, tick ก่อน/ตรง/หลัง window, BLOCK ในและตรงขอบ window, คำตอบหลัง window, ATTACK_IN_PROGRESS, LOCKED_OUT, buzzer-beater, คำตอบที่ `endsAtMs` ถูกปฏิเสธ
 - [ ] ตัวเลือก: POS เดียวกัน, level เดียวกันก่อนแล้ว ±1, meaning ไม่ซ้ำ, seed เดิมได้ผลเดิม
 - [ ] ไม่ mutate input

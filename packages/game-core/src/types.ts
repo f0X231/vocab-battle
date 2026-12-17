@@ -69,3 +69,77 @@ export interface ChoiceSet {
   choices: string[];
   correctIndex: number;
 }
+
+// ---------------------------------------------------------------------------
+// Match timeline (Pending Hit Window) — GAME_DESIGN.md §3.5
+// ---------------------------------------------------------------------------
+
+/** ค่าที่ปรับได้ต่อแมตช์ (default มาจาก constants.ts) */
+export interface MatchConfig {
+  durationMs: number;
+  blockWindowMs: number;
+  blockDamageMultiplier: number;
+  wrongLockoutMs: number;
+}
+
+/** การโจมตีที่กำลัง "ชาร์จ" รอครบ BLOCK_WINDOW_MS ก่อนตัดสิน */
+export interface PendingHit {
+  attacker: PlayerSide;
+  /** ระดับของคำที่ผู้โจมตีตอบถูก (ใช้คิดดาเมจ) */
+  questionLevel: number;
+  startedAtMs: number;
+  /** startedAtMs + blockWindowMs */
+  resolvesAtMs: number;
+}
+
+export interface MatchState {
+  config: MatchConfig;
+  startedAtMs: number;
+  endsAtMs: number;
+  p1: PlayerState;
+  p2: PlayerState;
+  /** มีได้มากสุด 1 ตัวในเวลาเดียวกัน */
+  pendingHit: PendingHit | null;
+  result: MatchResult | null;
+  endedAtMs: number | null;
+}
+
+export interface AnswerInput {
+  correct: boolean;
+  /** ระดับของคำถามที่ตอบ (server/caller เป็นผู้กำหนดตอนออกคำถาม) */
+  questionLevel: number;
+}
+
+export type AnswerRejectReason = 'MATCH_ENDED' | 'LOCKED_OUT' | 'ATTACK_IN_PROGRESS';
+
+export type MatchEvent =
+  | { type: 'ATTACK_PENDING'; attacker: PlayerSide; questionLevel: number; atMs: number; resolvesAtMs: number }
+  | {
+      type: 'HIT';
+      attacker: PlayerSide;
+      defender: PlayerSide;
+      damage: number;
+      label: `${number} HIT`;
+      comboCount: number;
+      defenderHp: number;
+      atMs: number;
+      /** true = hit ที่ค้างอยู่ตอนหมดเวลาแล้วถูกตัดสินที่ endsAtMs */
+      buzzer: boolean;
+    }
+  | {
+      type: 'BLOCK';
+      attacker: PlayerSide;
+      blocker: PlayerSide;
+      damage: Record<PlayerSide, number>;
+      hp: Record<PlayerSide, number>;
+      atMs: number;
+    }
+  | { type: 'WRONG'; side: PlayerSide; lockoutUntil: number; newLevel: DifficultyLevel; atMs: number }
+  | { type: 'ANSWER_REJECTED'; side: PlayerSide; reason: AnswerRejectReason; atMs: number }
+  | { type: 'MATCH_END'; result: MatchResult; atMs: number };
+
+/** ผลของ submitAnswer / tick: state ใหม่ + เหตุการณ์ที่เกิดขึ้นตามลำดับ */
+export interface MatchStep {
+  state: MatchState;
+  events: MatchEvent[];
+}

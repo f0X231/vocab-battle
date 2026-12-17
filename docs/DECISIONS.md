@@ -43,3 +43,11 @@
 - **Context:** React Native autolinking, CocoaPods และ Metro มีปัญหากับ symlink แบบ isolated ของ pnpm ในหลายเวอร์ชัน
 - **Decision:** ตั้ง `node-linker=hoisted` ใน root `.npmrc` ตั้งแต่ก่อน `pnpm install` ครั้งแรก
 - **Consequences:** (+) ลดปัญหา "Unable to resolve module" / autolinking · (−) เสีย strictness ของ pnpm (phantom dependency ใช้ได้โดยไม่ตั้งใจ) — ทบทวนได้เมื่อ RN tooling รองรับ isolated ดีขึ้น
+
+## ADR-006: Pending Hit Window แทน rollback HP
+
+- **Date:** 2026-12-17
+- **Status:** Accepted
+- **Context:** สเปกกำหนดทั้ง "ตอบถูก = โจมตีทันที" และ "ตอบถูกห่างกัน ≤ `BLOCK_WINDOW_MS` = BLOCK" แต่คิวคำถามของแต่ละฝั่งแยกกัน ตอนที่ฝั่งแรกตอบจึงยังไม่รู้ว่าจะโดน block หรือไม่ ทางเลือก: (A) พักการโจมตีไว้ก่อนตัดสิน (B) ตีทันทีแล้ว rollback HP ย้อนหลัง (C) block เฉพาะตอนอีกฝั่งกำลังเล่นแอนิเมชันโจมตี
+- **Decision:** เลือก (A) — คำตอบถูกเปิด `pendingHit` นาน `BLOCK_WINDOW_MS` (600ms) แล้วตัดสินเป็น `HIT` หรือ `BLOCK` ครั้งเดียว ใช้ช่วงนั้นเล่นแอนิเมชันพุ่ง/ชาร์จพลัง ทำเป็น reducer `submitAnswer` / `tick` ใน `game-core` (รายละเอียด: `docs/GAME_DESIGN.md` §3.5)
+- **Consequences:** (+) ไม่มี HP rollback, server เป็น source of truth 100%, reducer เดียวใช้ได้ทั้ง local และ PvP · (−) ดาเมจถึงตัวช้า 600ms (กลบด้วยแอนิเมชัน); ผู้โจมตีตอบข้อถัดไปไม่ได้ระหว่างชาร์จ; ผู้เรียกต้อง tick ให้ทันเวลา; hit ที่ค้างตอนหมดเวลาถูกตัดสินเป็น buzzer-beater
