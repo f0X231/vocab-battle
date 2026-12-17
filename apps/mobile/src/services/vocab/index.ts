@@ -3,11 +3,10 @@ import type { VocabSource } from './types';
 
 export type { StarterPos, VocabItem, VocabSource } from './types';
 export { STARTER_VOCAB } from './starterVocab';
+export * from './pack';
 
-/** คลังคำ offline ที่ฝังมากับแอป */
+/** คลังคำ offline ที่ฝังมากับแอป (fallback สุดท้ายของ syncVocabPack) */
 export const starterVocabSource: VocabSource = {
   name: 'starter',
   load: async () => STARTER_VOCAB,
 };
-
-// TODO(phase-3): apiVocabSource — GET /api/vocab/pack (เทียบ `version`) แล้วเขียนลง OP-SQLite

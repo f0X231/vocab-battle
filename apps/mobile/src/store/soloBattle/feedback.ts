@@ -6,8 +6,16 @@ import { HIT_STUN_MS, type MatchEvent, type PlayerSide } from '@vocab-battle/gam
  */
 export type FighterAnim = 'idle' | 'charging' | 'attack' | 'block' | 'hit' | 'ko';
 
-/** สัญญาณสำหรับ SFX / Haptics (ยังเป็น no-op จนกว่าจะเพิ่มไลบรารี native ที่ตรวจแล้ว) */
+/** สัญญาณสำหรับ SFX / Haptics — แปลงเป็นเสียง/การสั่นที่ services/feedback (cueMap) */
 export type FeedbackCue = 'charge' | 'hit' | 'block' | 'wrong' | 'ko' | 'victory' | 'defeat' | 'draw';
+
+/** ปลายทางของ feedback: SFX / Haptics (services/feedback) และ Rive (onAnim) */
+export interface FeedbackSink {
+  onCue(cue: FeedbackCue): void;
+  onAnim?(side: PlayerSide, anim: FighterAnim): void;
+}
+
+export const noopFeedbackSink: FeedbackSink = { onCue: () => {} };
 
 export type PopupTone = 'damage' | 'block' | 'combo' | 'wrong';
 

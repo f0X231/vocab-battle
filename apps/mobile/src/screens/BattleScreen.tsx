@@ -1,34 +1,70 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlockWindowBar } from '../components/BlockWindowBar';
 import { ChoiceGrid } from '../components/ChoiceGrid';
-import { Fighter } from '../components/Fighter';
 import { FighterHud } from '../components/FighterHud';
+import { CharacterStage } from '../components/fighter';
 import { MatchTimer } from '../components/MatchTimer';
 import { ResultOverlay } from '../components/ResultOverlay';
-import { useBattleFeedback } from '../hooks/useBattleFeedback';
+import { noopFeedbackSink, useBattleFeedback, type FeedbackSink } from '../hooks/useBattleFeedback';
 import { useSoloBattle } from '../hooks/useSoloBattle';
-import { STARTER_VOCAB, type VocabItem } from '../services/vocab';
+import { bundledVocab, type VocabPackInfo } from '../services/vocab';
 import { BOT, PLAYER, canAnswer, type BotDifficulty } from '../store/soloBattle';
 import { colors } from '../theme';
 
 const POS_TH: Record<string, string> = { NOUN: 'n.', VERB: 'v.', ADJECTIVE: 'adj.', ADVERB: 'adv.' };
 
-interface Props {
-  vocab?: readonly VocabItem[];
-  initialDifficulty?: BotDifficulty;
+export interface BattleHeaderContext {
+  /** คลังคำที่แมตช์ปัจจุบันใช้อยู่ */
+  matchVocab: VocabPackInfo;
+  /** มีคลังคำใหม่ที่จะใช้ตั้งแต่แมตช์หน้า */
+  nextMatchVocab: boolean;
+  matchRunning: boolean;
 }
+
+interface Props {
+  /** คลังคำล่าสุด (live / cached / bundled) — แมตช์ที่กำลังเล่นไม่เปลี่ยนคำกลางทาง */
+  vocab?: VocabPackInfo;
+  initialDifficulty?: BotDifficulty;
+  /** ปลายทางเสียง/สั่น (services/feedback) */
+  feedbackSink?: FeedbackSink;
+  /** แถบด้านบน (StatusStrip + SettingsSheet) */
+  renderHeader?: (ctx: BattleHeaderContext) => ReactNode;
+}
+
+const DEFAULT_VOCAB = bundledVocab();
 
 /**
  * Solo vs Bot — กติกาทั้งหมดมาจาก @vocab-battle/game-core ผ่าน store/soloBattle
  * หน้าจอนี้แค่แสดง state และส่ง choiceIndex เข้าไป
  */
-export function BattleScreen({ vocab = STARTER_VOCAB, initialDifficulty = 'NORMAL' }: Props) {
+export function BattleScreen({
+  vocab = DEFAULT_VOCAB,
+  initialDifficulty = 'NORMAL',
+  feedbackSink = noopFeedbackSink,
+  renderHeader,
+}: Props) {
   const insets = useSafeAreaInsets();
   const [difficulty, setDifficulty] = useState<BotDifficulty>(initialDifficulty);
-  const { state, answer, restart, now } = useSoloBattle({ vocab, difficulty });
-  const { popups, anims } = useBattleFeedback(state.log, state.match.startedAtMs, PLAYER);
+  const [matchVocab, setMatchVocab] = useState<VocabPackInfo>(vocab);
+  const { state, answer, restart, now } = useSoloBattle({ vocab: matchVocab.items, difficulty });
+  const { popups, anims } = useBattleFeedback(state.log, state.match.startedAtMs, PLAYER, feedbackSink);
+
+  // คลังคำใหม่มาถึง (เช่น sync จาก server เสร็จหลังเปิดแอป)
+  // - ยังไม่มีใครตอบในแมตช์นี้ → เปลี่ยนเงียบ ๆ แล้วเริ่มแมตช์ใหม่ทันที
+  // - version เดิม (cached → live) → แค่อัปเดตป้าย
+  // - นอกนั้น → รอแมตช์หน้า (Play Again)
+  const pristine = state.log.length === 0 && state.match.result === null;
+  useEffect(() => {
+    if (vocab === matchVocab) return;
+    if (vocab.version === matchVocab.version) {
+      setMatchVocab(vocab);
+    } else if (pristine) {
+      setMatchVocab(vocab);
+      restart(difficulty, vocab.items);
+    }
+  }, [vocab, matchVocab, pristine, restart, difficulty]);
 
   const t = now();
   const m = state.match;
@@ -40,11 +76,14 @@ export function BattleScreen({ vocab = STARTER_VOCAB, initialDifficulty = 'NORMA
 
   const playAgain = (d: BotDifficulty) => {
     setDifficulty(d);
-    restart(d);
+    setMatchVocab(vocab);
+    restart(d, vocab.items);
   };
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 }]}>
+      {renderHeader?.({ matchVocab, nextMatchVocab: vocab.version !== matchVocab.version, matchRunning: m.result === null })}
+
       {/* HUD */}
       <View style={styles.hud}>
         <FighterHud
@@ -66,9 +105,9 @@ export function BattleScreen({ vocab = STARTER_VOCAB, initialDifficulty = 'NORMA
 
       {/* Arena */}
       <View style={styles.arena}>
-        <Fighter side={PLAYER} anim={anims.p1} popups={popups.filter((p) => p.side === PLAYER)} />
+        <CharacterStage side={PLAYER} animState={anims.p1} popups={popups.filter((p) => p.side === PLAYER)} />
         <Text style={styles.vs}>VS</Text>
-        <Fighter side={BOT} anim={anims.p2} popups={popups.filter((p) => p.side === BOT)} />
+        <CharacterStage side={BOT} animState={anims.p2} popups={popups.filter((p) => p.side === BOT)} />
       </View>
 
       <BlockWindowBar pending={m.pendingHit} now={t} viewer={PLAYER} />
@@ -99,7 +138,7 @@ export function BattleScreen({ vocab = STARTER_VOCAB, initialDifficulty = 'NORMA
         reveal={mine.answer ? { correctIndex: q.correctIndex, pickedIndex: mine.answer.choiceIndex } : null}
       />
 
-      <ResultOverlay match={m} viewer={PLAYER} difficulty={difficulty} onPlayAgain={playAgain} />
+      <ResultOverlay key={m.startedAtMs} match={m} viewer={PLAYER} difficulty={difficulty} onPlayAgain={playAgain} />
     </View>
   );
 }

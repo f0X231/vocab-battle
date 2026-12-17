@@ -4,6 +4,11 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  react-native-sound@0.13.0:
+    hash: 462c0f8cd8d4f0e3ae526183ad91525ab34325940e8cd6442e0c9fbf5061b67d
+    path: patches/react-native-sound@0.13.0.patch
+
 importers:
 
   .:
@@ -26,9 +31,21 @@ importers:
       react-native:
         specifier: 0.89.1
         version: 0.89.1(@babel/core@7.29.20)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.20))(@types/react@19.3.4)(react@19.3.0)
+      react-native-haptic-feedback:
+        specifier: 3.0.0
+        version: 3.0.0(react-native@0.89.1(@babel/core@7.29.20)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.20))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
+      react-native-mmkv:
+        specifier: 4.3.2
+        version: 4.3.2(react-native-nitro-modules@0.37.2(react-native@0.89.1(@babel/core@7.29.20)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.20))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(react-native@0.89.1(@babel/core@7.29.20)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.20))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
+      react-native-nitro-modules:
+        specifier: 0.37.2
+        version: 0.37.2(react-native@0.89.1(@babel/core@7.29.20)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.20))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
       react-native-safe-area-context:
         specifier: ^5.5.2
         version: 5.11.1(react-native@0.89.1(@babel/core@7.29.20)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.20))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
+      react-native-sound:
+        specifier: 0.13.0
+        version: 0.13.0(patch_hash=462c0f8cd8d4f0e3ae526183ad91525ab34325940e8cd6442e0c9fbf5061b67d)(react-native@0.89.1(@babel/core@7.29.20)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.20))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
     devDependencies:
       '@babel/core':
         specifier: ^7.25.2
@@ -3626,6 +3643,9 @@ packages:
     resolution: {integrity: sha512-NMPBRMJgiQHjbd8phG3Vebdx4kZ1H121rbl5IkMqeOsahptB9BKo/d7oJ3zTXqTgagn2bWlNSXkh0QUGM31RYg==}
     engines: {node: '>=18'}
 
+  nitro-core@0.37.2:
+    resolution: {integrity: sha512-dhagikz9VXXzfidRH/vPNJfYWPmTBArDOo9wE/wEqeERU9C8uRWz9YccOyNUOvADccPAZq319yzhDMoJ9excSQ==}
+
   nocache@3.0.4:
     resolution: {integrity: sha512-WDD0bdg9mbq6F4mRxEYcPWwfA1vxd0mrvKOyxI7Xj/atfRHVeutzuWByG//jfm4uPzp0y4Kj051EORCBSQMycw==}
     engines: {node: '>=12.0.0'}
@@ -3943,8 +3963,36 @@ packages:
   react-is@19.3.1:
     resolution: {integrity: sha512-RRieF6IyxQBkcK6pP8xOHprLTPW6QjRkbGdImtqNme+/hYVwCZkLQLdlZGOhUqXwkS9IEynaGvPJtv6XB/cz0Q==}
 
+  react-native-haptic-feedback@3.0.0:
+    resolution: {integrity: sha512-yxBQFHhXU8S0xupGtzDRToGw5yMWezUdLzxtlx2Oi9YpjPwprWZWCw8foPt0S2t84B0ZikzZYyOHiMSXIelUxg==}
+    peerDependencies:
+      react: '>=18.0.0'
+      react-native: '>=0.71.0'
+    peerDependenciesMeta:
+      react:
+        optional: true
+
+  react-native-mmkv@4.3.2:
+    resolution: {integrity: sha512-49OAyfkg0/TMWiWELZN6VuVQPZPhizwL4DTmp8b7B1md3dB/s3LH3mGfC3T+lp9W0y/rqxZMEnotLFTIbOAenQ==}
+    peerDependencies:
+      react: '*'
+      react-native: '*'
+      react-native-nitro-modules: '*'
+
+  react-native-nitro-modules@0.37.2:
+    resolution: {integrity: sha512-Odnrq/p6/q0R01qZlkqeXu9VHHMuGEnZZmyxMvehEu6QiACNHhBCmAHgyBDqOSo9Lb3G0TscFAT+HG0uxsR/GA==}
+    peerDependencies:
+      react: '*'
+      react-native: '*'
+
   react-native-safe-area-context@5.11.1:
     resolution: {integrity: sha512-yCltXXwhwp42vMqfhAsH5BWgAysbLNgwfn3PDwNpOn/CgwfM+eMWgScZIbHbMzJYNLi5bKJEOIUEG4RwKNiECA==}
+    peerDependencies:
+      react: '*'
+      react-native: '*'
+
+  react-native-sound@0.13.0:
+    resolution: {integrity: sha512-SnREzaV0fmpYNuDV1Y8M7FutmaYei0pKBgpldULKKJMkoA3DBv5ppyRxY+oxRQ7HwEpt6LsonrKgM+13GH/tCw==}
     peerDependencies:
       react: '*'
       react-native: '*'
@@ -9090,6 +9138,8 @@ snapshots:
     dependencies:
       content-type: 2.1.0
 
+  nitro-core@0.37.2: {}
+
   nocache@3.0.4: {}
 
   node-exports-info@1.6.2:
@@ -9408,7 +9458,30 @@ snapshots:
 
   react-is@19.3.1: {}
 
+  react-native-haptic-feedback@3.0.0(react-native@0.89.1(@babel/core@7.29.20)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.20))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0):
+    dependencies:
+      react-native: 0.89.1(@babel/core@7.29.20)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.20))(@types/react@19.3.4)(react@19.3.0)
+    optionalDependencies:
+      react: 19.3.0
+
+  react-native-mmkv@4.3.2(react-native-nitro-modules@0.37.2(react-native@0.89.1(@babel/core@7.29.20)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.20))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(react-native@0.89.1(@babel/core@7.29.20)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.20))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0):
+    dependencies:
+      react: 19.3.0
+      react-native: 0.89.1(@babel/core@7.29.20)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.20))(@types/react@19.3.4)(react@19.3.0)
+      react-native-nitro-modules: 0.37.2(react-native@0.89.1(@babel/core@7.29.20)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.20))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
+
+  react-native-nitro-modules@0.37.2(react-native@0.89.1(@babel/core@7.29.20)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.20))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0):
+    dependencies:
+      nitro-core: 0.37.2
+      react: 19.3.0
+      react-native: 0.89.1(@babel/core@7.29.20)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.20))(@types/react@19.3.4)(react@19.3.0)
+
   react-native-safe-area-context@5.11.1(react-native@0.89.1(@babel/core@7.29.20)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.20))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0):
+    dependencies:
+      react: 19.3.0
+      react-native: 0.89.1(@babel/core@7.29.20)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.20))(@types/react@19.3.4)(react@19.3.0)
+
+  react-native-sound@0.13.0(patch_hash=462c0f8cd8d4f0e3ae526183ad91525ab34325940e8cd6442e0c9fbf5061b67d)(react-native@0.89.1(@babel/core@7.29.20)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.20))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0):
     dependencies:
       react: 19.3.0
       react-native: 0.89.1(@babel/core@7.29.20)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.20))(@types/react@19.3.4)(react@19.3.0)

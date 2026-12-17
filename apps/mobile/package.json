@@ -9,13 +9,18 @@
     "lint": "eslint .",
     "start": "react-native start",
     "typecheck": "tsc --noEmit",
-    "test": "jest"
+    "test": "jest",
+    "sfx:generate": "node scripts/generate-sfx.mjs"
   },
   "dependencies": {
     "@vocab-battle/game-core": "workspace:*",
     "react": "19.3.0",
     "react-native": "0.89.1",
-    "react-native-safe-area-context": "^5.5.2"
+    "react-native-haptic-feedback": "3.0.0",
+    "react-native-mmkv": "4.3.2",
+    "react-native-nitro-modules": "0.37.2",
+    "react-native-safe-area-context": "^5.5.2",
+    "react-native-sound": "0.13.0"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",

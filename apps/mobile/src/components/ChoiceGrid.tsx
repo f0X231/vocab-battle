@@ -20,6 +20,7 @@ export function ChoiceGrid({ choices, disabled, onPick, reveal }: Props) {
         return (
           <Pressable
             key={`${i}-${text}`}
+            testID={`choice-${i}`}
             accessibilityRole="button"
             accessibilityState={{ disabled }}
             disabled={disabled}

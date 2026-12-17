@@ -62,3 +62,14 @@ rsync -a --ignore-existing /tmp/vocab-battle-rn/ apps/mobile/
 - hook ใน `hooks/` แค่ป้อนเวลา (`clock.ts`, monotonic) และ input เข้า reducer
 - jest: `react-native-safe-area-context` ต้อง mock ด้วย `react-native-safe-area-context/jest/mock` (ดู `__tests__/App.test.tsx`)
 - RN 0.89 ไม่มี `StyleSheet.absoluteFillObject` แล้ว
+
+## Native libs ที่ติดตั้งแล้ว (ADR-009)
+
+- `react-native-mmkv` 4.3.2 + `react-native-nitro-modules` 0.37.2 → `src/services/storage/keyValueStore.ts` (`getAppStorage()`; fallback memory store)
+- `react-native-haptic-feedback` 3.0.0 → `src/services/feedback/haptics.ts`
+- `react-native-sound` 0.13.0 → `src/services/feedback/sound.ts` + `src/assets/sfx/*.wav` (Metro asset; Android release ไปอยู่ `res/raw`)
+  - podspec ต้นฉบับขาด `AVFoundation` → `patches/react-native-sound@0.13.0.patch` (root `package.json#pnpm.patchedDependencies`) — ถ้าอัปเวอร์ชันต้องทำ patch ใหม่หรือเช็กว่า upstream แก้แล้ว
+- ทุก native module ต้อง `require` แบบ lazy ใน try/catch (TurboModuleRegistry.getEnforcing throw ตอน import ถ้ายังไม่ได้ pod install)
+- jest: `.wav` map ไป `__mocks__/fileMock.js`; App รับ `store` / `fetchImpl` / `feedbackDrivers` ทาง props เพื่อเทสโดยไม่แตะ native/network
+- ตรวจ native build บน CLI ได้ด้วย `xcodebuild -workspace ios/VocabBattle.xcworkspace -scheme VocabBattle -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build`
+

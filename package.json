@@ -27,6 +27,9 @@
       "@prisma/engines",
       "esbuild",
       "prisma"
-    ]
+    ],
+    "patchedDependencies": {
+      "react-native-sound@0.13.0": "patches/react-native-sound@0.13.0.patch"
+    }
   }
 }

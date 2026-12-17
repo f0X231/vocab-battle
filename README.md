@@ -82,7 +82,12 @@ pnpm dev:server                        # http://localhost:4000/health
 ### แอปมือถือ (`apps/mobile`)
 
 init แล้วด้วย React Native CLI **0.89.1** (New Architecture + Hermes, ไม่มี Expo) — **ห้าม init ซ้ำ** อัปเกรดใช้ React Native Upgrade Helper
-หน้าแรกคือ `BattleScreen` แบบ Solo vs Bot (คลังคำ 80 คำฝังในแอป ไม่ต้องเปิด server)
+หน้าแรกคือ `BattleScreen` แบบ Solo vs Bot — เปิดแอปแล้ว Guest Login + โหลดคลังคำจาก `apps/server` อัตโนมัติ;
+ถ้าไม่ได้เปิด server จะใช้คลังคำที่ cache ไว้ หรือ 80 คำที่ฝังในแอป (ดูป้าย `Server · live / cached / Bundled` มุมบนซ้าย)
+
+- **API base URL:** default `http://127.0.0.1:4000` (iOS Simulator) / `http://10.0.2.2:4000` (Android emulator) — เครื่องจริงตั้ง IP ของ Mac ใน LAN ได้ที่ปุ่ม ⚙️ ในแอป (จำไว้ใน MMKV)
+- **Native libs:** MMKV (Nitro), haptic-feedback, sound — เพิ่ม/อัปเดตแล้วต้อง `pod install` + build ใหม่ (`react-native-sound` มี patch ใน `patches/`)
+- **SFX:** `pnpm --filter @vocab-battle/mobile sfx:generate` สร้าง `.wav` ใน `src/assets/sfx/` ใหม่
 
 ```bash
 pnpm install                                         # ที่ root
@@ -90,8 +95,10 @@ pnpm --filter @vocab-battle/mobile typecheck
 pnpm --filter @vocab-battle/mobile test              # jest (logic ของ Solo vs Bot + render test)
 pnpm dev:mobile                                      # Metro
 
-# iOS (macOS): ต้องมี CocoaPods — Gemfile อยู่ที่ apps/mobile (แนะนำ Ruby ≥ 3 จาก Homebrew/rbenv แทน system Ruby 2.6)
-cd apps/mobile && bundle install && cd ios && bundle exec pod install && cd ../../..
+pnpm db:up && pnpm dev:server                        # (ไม่บังคับ) server จริงที่ :4000 สำหรับ guest login + vocab pack
+
+# iOS (macOS): ต้องมี CocoaPods — Gemfile อยู่ที่ apps/mobile, gems อยู่ใน apps/mobile/vendor/bundle
+cd apps/mobile/ios && bundle exec pod install && cd ../../..   # เครื่องนี้ใช้ /usr/bin/bundle (system Ruby) ที่ติดตั้ง gems ไว้แล้ว
 pnpm --filter @vocab-battle/mobile ios
 
 # Android: ต้องมี JDK 17+ (JAVA_HOME) และ ANDROID_HOME=~/Library/Android/sdk (+ platform-tools ใน PATH)

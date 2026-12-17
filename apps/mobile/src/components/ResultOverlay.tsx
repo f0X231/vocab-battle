@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { MatchResult, MatchState, PlayerSide } from '@vocab-battle/game-core';
-import type { BotDifficulty } from '../store/soloBattle';
+import { BOT_PROFILES, type BotDifficulty } from '../store/soloBattle';
 import { colors } from '../theme';
 
 const DECIDED_BY_TH: Record<string, string> = {
@@ -23,12 +23,20 @@ export function resultTitle(result: MatchResult, viewer: PlayerSide): { title: s
 interface Props {
   match: MatchState;
   viewer: PlayerSide;
+  /** ความยากของแมตช์ที่เพิ่งจบ — เป็นค่าเริ่มต้นที่ถูกเลือก */
   difficulty: BotDifficulty;
   onPlayAgain: (difficulty: BotDifficulty) => void;
 }
 
-/** หน้าสรุปผลเมื่อจบแมตช์ + Play Again (เลือกความยาก bot ได้) */
+export const DIFFICULTIES: readonly BotDifficulty[] = ['EASY', 'NORMAL', 'HARD'];
+
+/**
+ * หน้าสรุปผลเมื่อจบแมตช์
+ * แถว 1: เลือกความยาก (แค่เลือก ยังไม่เริ่ม) · แถว 2: ปุ่ม Play Again เต็มความกว้าง = เริ่มแมตช์ใหม่ด้วยระดับที่เลือก
+ * parent ควรใส่ `key` ตามแมตช์ เพื่อรีเซ็ตตัวเลือกทุกครั้งที่จบแมตช์ใหม่
+ */
 export function ResultOverlay({ match, viewer, difficulty, onPlayAgain }: Props) {
+  const [selected, setSelected] = useState<BotDifficulty>(difficulty);
   if (!match.result) return null;
   const { title, detail } = resultTitle(match.result, viewer);
   const rows: [string, (s: PlayerSide) => number][] = [
@@ -55,18 +63,43 @@ export function ResultOverlay({ match, viewer, difficulty, onPlayAgain }: Props)
             </View>
           ))}
         </View>
-        <View style={styles.diffRow}>
-          {(['EASY', 'NORMAL', 'HARD'] as const).map((d) => (
-            <Pressable
-              key={d}
-              accessibilityRole="button"
-              onPress={() => onPlayAgain(d)}
-              style={[styles.btn, d === difficulty && styles.btnPrimary]}
-            >
-              <Text style={styles.btnText}>{d === difficulty ? `Play Again (${d})` : d}</Text>
-            </Pressable>
-          ))}
+
+        <Text style={styles.sectionLabel}>ความยากของ Bot</Text>
+        <View style={styles.segment} accessibilityRole="radiogroup">
+          {DIFFICULTIES.map((d) => {
+            const active = d === selected;
+            return (
+              <Pressable
+                key={d}
+                testID={`difficulty-${d}`}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: active, checked: active }}
+                onPress={() => setSelected(d)}
+                style={({ pressed }) => [styles.segBtn, active && styles.segBtnActive, pressed && styles.pressed]}
+              >
+                <Text style={[styles.segText, active && styles.segTextActive]} numberOfLines={1} adjustsFontSizeToFit>
+                  {d}
+                </Text>
+                <Text style={[styles.segSub, active && styles.segSubActive]} numberOfLines={1} adjustsFontSizeToFit>
+                  {BOT_PROFILES[d].name}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
+
+        <Pressable
+          testID="play-again"
+          accessibilityRole="button"
+          accessibilityLabel={`Play Again, ${selected}`}
+          onPress={() => onPlayAgain(selected)}
+          style={({ pressed }) => [styles.playBtn, pressed && styles.pressed]}
+        >
+          <Text style={styles.playText}>Play Again</Text>
+          <Text style={styles.playSub} numberOfLines={1}>
+            {`vs ${BOT_PROFILES[selected].name} · ${selected}`}
+          </Text>
+        </Pressable>
       </View>
     </View>
   );
@@ -82,18 +115,42 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(5,6,15,0.82)',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 24,
+    padding: 20,
   },
-  card: { width: '100%', backgroundColor: colors.panel, borderRadius: 20, padding: 20, alignItems: 'center' },
-  title: { color: colors.text, fontSize: 34, fontWeight: '900' },
-  detail: { color: colors.textDim, fontSize: 14, marginTop: 4, marginBottom: 14 },
-  table: { width: '100%', marginBottom: 16 },
+  card: { width: '100%', maxWidth: 420, backgroundColor: colors.panel, borderRadius: 20, padding: 20, alignItems: 'stretch' },
+  title: { color: colors.text, fontSize: 34, fontWeight: '900', textAlign: 'center' },
+  detail: { color: colors.textDim, fontSize: 14, marginTop: 4, marginBottom: 14, textAlign: 'center' },
+  table: { marginBottom: 18 },
   tr: { flexDirection: 'row', paddingVertical: 4 },
   th: { flex: 1, color: colors.textDim, fontWeight: '700', textAlign: 'center' },
   td: { flex: 1, color: colors.text, fontSize: 16, fontWeight: '700', textAlign: 'center', fontVariant: ['tabular-nums'] },
   left: { textAlign: 'left' },
-  diffRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
-  btn: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.choice },
-  btnPrimary: { backgroundColor: colors.p1 },
-  btnText: { color: colors.text, fontWeight: '800' },
+  sectionLabel: { color: colors.textDim, fontSize: 12, fontWeight: '700', marginBottom: 6 },
+  segment: {
+    flexDirection: 'row',
+    gap: 6,
+    padding: 4,
+    borderRadius: 14,
+    backgroundColor: colors.bg,
+    marginBottom: 12,
+  },
+  segBtn: {
+    flex: 1,
+    minWidth: 0,
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+    borderRadius: 10,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'transparent',
+  },
+  segBtnActive: { backgroundColor: colors.choice, borderColor: colors.p1 },
+  segText: { color: colors.textDim, fontSize: 15, fontWeight: '900', letterSpacing: 0.5 },
+  segTextActive: { color: colors.text },
+  segSub: { color: colors.disabled, fontSize: 10, marginTop: 2 },
+  segSubActive: { color: colors.p1 },
+  playBtn: { alignSelf: 'stretch', alignItems: 'center', paddingVertical: 14, borderRadius: 14, backgroundColor: colors.p1 },
+  playText: { color: colors.bg, fontSize: 18, fontWeight: '900' },
+  playSub: { color: colors.bg, fontSize: 12, fontWeight: '600', opacity: 0.75, marginTop: 2 },
+  pressed: { opacity: 0.75 },
 });

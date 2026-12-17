@@ -3,23 +3,15 @@ import type { PlayerSide } from '@vocab-battle/game-core';
 import {
   ANIM_DURATION_MS,
   feedbackForEvent,
-  type FeedbackCue,
+  noopFeedbackSink,
+  type FeedbackSink,
   type FighterAnim,
   type LoggedEvent,
   type Popup,
 } from '../store/soloBattle';
 
-/**
- * ปลายทางของ SFX / Haptics / Rive — ตอนนี้เป็น no-op
- * TODO(phase-3): ต่อ react-native-haptic-feedback / sound / Rive state machine
- * หลังตรวจ New Architecture + RN 0.89 แล้ว (skill rn-bare-monorepo)
- */
-export interface FeedbackSink {
-  onCue(cue: FeedbackCue): void;
-  onAnim?(side: PlayerSide, anim: FighterAnim): void;
-}
-
-export const noopFeedbackSink: FeedbackSink = { onCue: () => {} };
+// sink จริง (เสียง + สั่น) สร้างที่ services/feedback → createDeviceFeedbackSink
+export { noopFeedbackSink, type FeedbackSink };
 
 export interface ActivePopup extends Popup {
   id: number;
@@ -70,7 +62,14 @@ export function useBattleFeedback(
       if (seq <= lastSeq.current) continue;
       lastSeq.current = seq;
       const fx = feedbackForEvent(event, viewer);
-      fx.cues.forEach((c) => sinkRef.current.onCue(c));
+      // sink ห้ามทำให้ game loop พัง (native module เสีย/ไม่มี)
+      fx.cues.forEach((c) => {
+        try {
+          sinkRef.current.onCue(c);
+        } catch (err) {
+          console.warn('[feedback] onCue failed', err);
+        }
+      });
 
       if (fx.popups.length) {
         const added = fx.popups.map((p, i) => ({ ...p, id: seq * 10 + i }));
@@ -83,7 +82,11 @@ export function useBattleFeedback(
         const anim = fx.anims[side];
         if (!anim) continue;
         setAnims((prev) => ({ ...prev, [side]: anim }));
-        sinkRef.current.onAnim?.(side, anim);
+        try {
+          sinkRef.current.onAnim?.(side, anim);
+        } catch (err) {
+          console.warn('[feedback] onAnim failed', err);
+        }
         const ttl = ANIM_DURATION_MS[anim];
         if (ttl !== null) {
           later(ttl, () => setAnims((prev) => (prev[side] === anim ? { ...prev, [side]: 'idle' } : prev)));

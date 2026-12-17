@@ -1,6 +1,6 @@
 # PROGRESS
 
-- **Current Phase:** Phase 3 Mobile MVP เริ่มแล้ว — `apps/mobile` init (RN 0.89.1) + BattleScreen Solo vs Bot (ยังไม่ได้ build native / รันบน simulator)
+- **Current Phase:** Phase 3 Mobile MVP — Solo vs Bot เล่นบน iOS Simulator ได้, เชื่อม Guest Auth + Vocab Pack (cache/fallback) แล้ว, มี SFX/Haptics + โครง Rive
 - **Last Updated:** 2026-12-17
 
 > อ่านไฟล์นี้ทุกครั้งที่เริ่ม session และอัปเดตตอนจบ (ดู skill `session-progress-sync`)
@@ -55,12 +55,15 @@
 - [x] Solo vs Bot: bot 3 ระดับ (EASY/NORMAL/HARD — ความแม่นยำลดตาม level คำ, คิด 1.8–4.2s, มีโอกาส "สวน" ให้เกิด BLOCK) ผ่าน `submitAnswer`/`tick` ของ game-core
 - [x] คลังคำ starter 80 คำฝังในแอป (สำเนาจาก seed) + interface `VocabSource` เตรียมต่อ `GET /api/vocab/pack`
 - [x] jest 18 tests (deck, bot, flow 1 HIT/2 HIT/BLOCK/WRONG/KO/TIME_UP, deterministic replay, feedback mapping, render App)
-- [ ] Build native + รันบน iOS Simulator / Android emulator (ติด toolchain — ดู Blockers)
-- [ ] เชื่อม `POST /api/auth/guest` + `GET /api/vocab/pack` → OP-SQLite cache
+- [x] Build native + รันบน iOS Simulator (`pod install` + `xcodebuild` Debug iphonesimulator ผ่าน, ติดตั้ง/เปิดด้วย `simctl` แล้ว) — Android ยังไม่ได้ build
+- [x] หน้าจบเกม: แถว 1 เลือกความยาก EASY/NORMAL/HARD (แค่เลือก), แถว 2 `Play Again` เต็มความกว้าง — ตรวจบน iPhone 17 Pro Simulator แล้ว
+- [x] เชื่อม `POST /api/auth/guest` + `GET /api/vocab/pack` (deviceId/nickname/session ใน MMKV, cache pack + version, fallback cached → bundled) + StatusStrip/SettingsSheet (ตั้ง API URL, Login, Sync, เสียง/สั่น) — ทดสอบกับ server จริงบน Simulator: live ✅, ปิด server แล้วเปิดแอปใหม่ = cached ✅
+- [ ] ย้าย cache คลังคำไป OP-SQLite (เมื่อคลังคำใหญ่ — ตอนนี้ JSON ใน MMKV, ADR-009)
 - [ ] Local Split-screen 2 ผู้เล่น
 - [ ] คลังคำ offline ด้วย OP-SQLite + settings ด้วย MMKV
-- [ ] Animation (Reanimated) + Rive character (ตอนนี้เป็น placeholder emoji + `FighterAnim` state)
-- [ ] SFX + Haptics (มี `FeedbackSink` / cues ไว้แล้ว ยังเป็น no-op)
+- [x] โครง Rive: `components/fighter/` (`FighterAvatar` รับ `side` + `animState`, `CharacterStage`, `riveContract.ts` = artboard/state machine/input) — placeholder emoji + Animated (native driver)
+- [ ] Rive character จริง (ต้องมีไฟล์ `.riv` + ตรวจ `rive-react-native` กับ New Architecture)
+- [x] SFX (`react-native-sound` + `.wav` สังเคราะห์ 8 ไฟล์) + Haptics (`react-native-haptic-feedback`) + ปุ่ม Mute — **ยังไม่ได้ยินเสียง/รู้สึกสั่นจริง** (Simulator ไม่สั่น; ไม่ได้ฟังเสียงระหว่างทดสอบ)
 
 ## Phase 4 — Online PvP
 
@@ -78,10 +81,12 @@
 
 ## Blockers / Open Decisions
 
-- **iOS build (เครื่องนี้):** มี Xcode 27.3 + iPhone simulators แต่ **ไม่มี CocoaPods** และ Ruby เป็น system 2.6.10 (bundler 1.17) → ยังไม่ได้ `pod install` / build — แนะนำติดตั้ง Ruby ใหม่ (Homebrew/rbenv) แล้ว `cd apps/mobile && bundle install && cd ios && bundle exec pod install`
+- **iOS build (เครื่องนี้):** ใช้ได้แล้ว — CocoaPods 1.15.2 อยู่ใน `apps/mobile/vendor/bundle` รันด้วย `/usr/bin/bundle exec pod install` (system Ruby 2.6); `bundle` ของ Homebrew Ruby 4.0 ยังไม่มี gems ชุดนี้
+- **`react-native-sound` 0.13.0 patch:** podspec ไม่ link `AVFoundation` → แก้ด้วย `patches/react-native-sound@0.13.0.patch` (ADR-009) ต้องตรวจอีกครั้งเมื่ออัปเวอร์ชัน
+- **Guest JWT เก็บใน MMKV ไม่เข้ารหัส** — ย้ายไป Keychain/Keystore ก่อนมีบัญชีจริง/เปิด public
 - **Android build (เครื่องนี้):** **ไม่มี Java** ใน PATH (Android Studio มี JBR = OpenJDK 25 ใน `/Applications/Android Studio.app/Contents/jbr/Contents/Home`), `ANDROID_HOME` ไม่ได้ตั้ง (SDK อยู่ที่ `~/Library/Android/sdk`), ไม่มี `adb` ใน PATH; template ต้องการ compileSdk/build-tools **37** + NDK 28.2 แต่ SDK มีถึง 36.1 และยังไม่มี NDK (Gradle อาจดาวน์โหลดเองถ้ายอมรับ license แล้ว)
 - **`apps/mobile` ใช้ TypeScript 6.0.3** (ตาม template RN 0.89) ขณะที่ส่วนอื่นใช้ 5.x — typecheck ผ่านทั้งคู่ (pnpm แยก version ให้)
-- **คลังคำ starter ใน mobile ซ้ำกับ `apps/server/prisma/seed.ts`** — ชั่วคราวจนกว่าจะโหลดจาก `GET /api/vocab/pack`
+- **คลังคำ starter ใน mobile ซ้ำกับ `apps/server/prisma/seed.ts`** — ตอนนี้เป็นแค่ fallback สุดท้าย (โหลดจริงจาก `GET /api/vocab/pack` แล้ว)
 - **Balance (simulation 200 แมตช์/ระดับ, ผู้เล่นจำลองถูก 80% คิด 1.5–3.5s):** จบด้วย KO เกือบทั้งหมด, median 32–40s จาก 90s — ยังไม่แก้ (รอ playtest จริงก่อนแก้ GAME_DESIGN)
 - **UI asset / Rive:** ทำ asset เอง, จ้าง, หรือใช้ placeholder ก่อน
 - **แหล่งคลังคำศัพท์ชุดใหญ่** (หลักพันคำ) และ license ของข้อมูล — ตอนนี้มี 80 คำที่เขียนเอง
@@ -104,6 +109,8 @@
 
 6. **2026-12-17** — Phase 3 เริ่ม: ตรวจ toolchain (Node 24.15, Xcode 27.3 + simulators, ไม่มี CocoaPods, Ruby 2.6.10, ไม่มี Java/ANDROID_HOME/adb) · init RN **0.89.1** ใน scratchpad (`--skip-install --skip-git-init --install-pods false`) แล้ว `rsync --ignore-existing` เข้า `apps/mobile` (ไม่มีไฟล์เดิมถูกทับ; `android/`/`ios/` เดิมว่าง; ไม่มี Expo) · package `@vocab-battle/mobile` + game-core workspace dep, ตัด `@react-native/new-app-screen`, merge metro config, tsconfig เพิ่ม `noUncheckedIndexedAccess` · เขียน `src/store/soloBattle/` (questionDeck, bot, soloBattle reducer, feedback), `src/hooks/` (useSoloBattle loop 50ms, useBattleFeedback, clock), `src/components/` (HpBar, FighterHud, Fighter, DamagePopup, ChoiceGrid, BlockWindowBar, MatchTimer, ResultOverlay), `src/screens/BattleScreen.tsx`, starter vocab 80 คำ · `pnpm typecheck` 4/4, `pnpm test` (game-core 76, mobile 18, server 25), eslint 0 problems, Metro bundle iOS+Android ผ่าน · **ยังไม่ได้ build native / รันบน simulator** (ติด CocoaPods และ Java)
 
+7. **2026-12-17** — Phase 3 polish + server integration: ResultOverlay ใหม่ (segmented EASY/NORMAL/HARD + Play Again เต็มแถว) · deps native ใหม่ `react-native-mmkv` 4.3.2, `react-native-nitro-modules` 0.37.2, `react-native-haptic-feedback` 3.0.0, `react-native-sound` 0.13.0 (ทุกตัวมี TurboModule/Nitro spec, ไม่มี Expo) + `pnpm patch` podspec ของ react-native-sound (ขาด AVFoundation → link ไม่ผ่าน, เจอจาก xcodebuild) · `src/services/{api,auth,storage,feedback}` + `vocab/pack.ts` (sync/cache/fallback, ตัดคำที่สร้างตัวเลือกไม่ได้) · hooks `useServerSync`, `useFeedbackPrefs` · `StatusStrip`, `SettingsSheet`, `components/fighter/*` (แทน `Fighter.tsx`) · `scripts/generate-sfx.mjs` → 8 `.wav` · ADR-009 · ผลจริง: mobile lint 0 problems, `pnpm typecheck` 4/4, `pnpm test` (game-core 76, mobile 53, server 25), Metro bundle iOS/Android ผ่าน (wav อยู่ใน assets / `raw/`), `pod install` + `xcodebuild` iphonesimulator **BUILD SUCCEEDED**, รันบน iPhone 17 Pro Simulator กับ `apps/server` + Postgres: guest 201 + pack 200 → `Server · live`, ปิด server แล้วเปิดแอปใหม่ → `Server · cached` (MMKV จำข้ามการเปิดแอป) · ลบ guest user ที่เกิดจากการทดสอบแล้ว (User 0, Vocabulary 80) · ยังไม่ได้: Android build, ฟังเสียง/ทดสอบสั่นบนเครื่องจริง, กดปุ่มในหน้าตั้งค่าบน Simulator (ไม่มีเครื่องมือแตะจอ)
+
 ## Next Recommended Task
 
-ติดตั้ง toolchain แล้วรัน Solo vs Bot บน iOS Simulator (CocoaPods ผ่าน Ruby ใหม่ → `pod install` → `pnpm --filter @vocab-battle/mobile ios`) และ/หรือ Android emulator (JDK 17+ + `ANDROID_HOME`) เพื่อ playtest จริง — จากนั้นเชื่อม `POST /api/auth/guest` + `GET /api/vocab/pack` (cache ลง OP-SQLite หลังตรวจ New Architecture) แทนคลังคำ starter
+Playtest จริงบน iPhone (เสียง SFX, haptics, ฟอนต์ไทย, ความลื่นของ loop 50ms) คู่กับ `pnpm dev:server` ผ่าน IP ใน LAN (ตั้งที่ ⚙️) และแก้ toolchain Android (JDK 17 + `ANDROID_HOME` + SDK 37/NDK 28.2) เพื่อ build Android — จากนั้นเริ่ม Phase 4: module `game-room` (Socket.io matchmaking + server-authoritative `submitAnswer`/`tick`) โดยใช้ guest JWT ที่แอปมีแล้วเป็น `auth.token`

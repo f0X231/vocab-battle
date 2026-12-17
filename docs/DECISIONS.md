@@ -69,3 +69,11 @@
 - **Consequences:** (+) onboarding ไม่มีแรงเสียดทาน, ทำได้เร็ว · (−) ลบแอป/เปลี่ยนเครื่อง = เสียบัญชีจนกว่าจะมี account linking; Device ID ปลอมได้ → ต้องมี rate limit และไม่ใช้เป็นหลักฐานตัวตนที่เชื่อถือได้; เพิ่ม `User.deviceId` (unique) + `nickname` แล้วใน migration `20261217094353_guest_auth_and_match_answer`; `POST /api/auth/guest` ยังไม่มี rate limit (ค้างไว้ก่อนเปิด public)
 
 > หมายเหตุเลข ADR: ผู้ใช้ขอเป็น "ADR-006" แต่เลข 006 ถูกใช้กับ Pending Hit Window ไปแล้ว จึงใช้เลขถัดไป
+
+## ADR-009: Native libs ชุดแรกของ mobile + cache คลังคำใน MMKV ชั่วคราว
+
+- **Date:** 2026-12-17
+- **Status:** Accepted
+- **Context:** Phase 3 ต้องมี storage ถาวร (deviceId, guest session, prefs, cache `GET /api/vocab/pack`), haptics และ SFX บน Bare RN 0.89.1 + New Architecture โดยไม่ใช้ Expo; CLAUDE.md วางไว้ว่าคลังคำ offline = OP-SQLite แต่ pack ตอนนี้มีแค่ 80 คำ (~10 KB)
+- **Decision:** เพิ่ม `react-native-mmkv` 4.3.2 (+ `react-native-nitro-modules` 0.37.2), `react-native-haptic-feedback` 3.0.0, `react-native-sound` 0.13.0 — ทุกตัวมี TurboModule/Nitro spec; โหลดแบบ lazy ใน try/catch (ไม่มี native module = fallback memory store / เงียบ ไม่ crash) · เก็บ pack ล่าสุดเป็น JSON ใน MMKV (`vocab.pack.v1`) **ชั่วคราว** · SFX เป็น `.wav` ที่สังเคราะห์ด้วย `apps/mobile/scripts/generate-sfx.mjs` เล่นผ่าน Metro asset URI · `react-native-sound` 0.13.0 ไม่ประกาศ `AVFoundation` ใน podspec (link iOS ไม่ผ่าน) → แก้ด้วย `pnpm patch` (`patches/react-native-sound@0.13.0.patch`)
+- **Consequences:** (+) เปิดแอปเล่นได้ทันทีด้วย cache/bundled, ไม่ต้องแก้ไฟล์ Xcode/Gradle เอง · (−) ต้อง `pod install` + rebuild native; patch ต้องอัปเดตเมื่อเปลี่ยนเวอร์ชัน `react-native-sound`; JWT guest เก็บใน MMKV แบบไม่เข้ารหัส (ย้ายไป Keychain/Keystore ก่อนมีบัญชีจริง); เมื่อคลังคำเกินหลักพันคำให้ย้าย cache ไป OP-SQLite ตาม CLAUDE.md
