@@ -66,6 +66,6 @@
 - **Status:** Accepted
 - **Context:** ต้องการให้ผู้เล่นเข้าเกมได้ทันที เก็บสถิติ และแข่ง PvP ได้ โดยไม่ต้องทำ OAuth ตั้งแต่แรก
 - **Decision:** MVP ใช้บัญชีแบบ **Guest ผูก Device ID + ตั้ง nickname** → server ออก **JWT** (ลงนามด้วย `JWT_SECRET`) ใช้กับ REST (`Authorization: Bearer`) และ Socket.io (`auth.token`); Google / Apple Sign-In ต่อยอดในเฟสถัดไปโดยผูกกับ `User` เดิม (account linking)
-- **Consequences:** (+) onboarding ไม่มีแรงเสียดทาน, ทำได้เร็ว · (−) ลบแอป/เปลี่ยนเครื่อง = เสียบัญชีจนกว่าจะมี account linking; Device ID ปลอมได้ → ต้องมี rate limit และไม่ใช้เป็นหลักฐานตัวตนที่เชื่อถือได้; ต้องเพิ่มฟิลด์ใน `User` (เช่น `deviceId`, `nickname`) ตอนทำ module `auth` (ยังไม่แก้ schema รอบนี้)
+- **Consequences:** (+) onboarding ไม่มีแรงเสียดทาน, ทำได้เร็ว · (−) ลบแอป/เปลี่ยนเครื่อง = เสียบัญชีจนกว่าจะมี account linking; Device ID ปลอมได้ → ต้องมี rate limit และไม่ใช้เป็นหลักฐานตัวตนที่เชื่อถือได้; เพิ่ม `User.deviceId` (unique) + `nickname` แล้วใน migration `20261217094353_guest_auth_and_match_answer`; `POST /api/auth/guest` ยังไม่มี rate limit (ค้างไว้ก่อนเปิด public)
 
 > หมายเหตุเลข ADR: ผู้ใช้ขอเป็น "ADR-006" แต่เลข 006 ถูกใช้กับ Pending Hit Window ไปแล้ว จึงใช้เลขถัดไป

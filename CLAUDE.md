@@ -14,7 +14,7 @@ Monorepo + Monolith — **Mobile ก่อน, Web ทีหลัง**
 | `apps/server` | Node.js Monolith: **Fastify 5** + Socket.io + **Prisma 6** + PostgreSQL (ล็อกไว้ ADR-007) |
 | `packages/game-core` | **Pure TypeScript เท่านั้น** — ห้าม import React / React Native / Node APIs / DOM |
 | `packages/tsconfig` | base / node / react tsconfig ที่แชร์ทั้ง repo |
-| Tooling | pnpm workspaces (`node-linker=hoisted`) + Turborepo + docker compose |
+| Tooling | pnpm workspaces (`node-linker=hoisted`) + Turborepo + `docker-compose.yml` (รันด้วย `podman compose`) |
 
 หลักสถาปัตยกรรม:
 - **PvP: Server เป็น Source of Truth** — client ส่งแค่ "คำตอบ" server คำนวณ HP/damage/combo/block ด้วย `game-core` แล้ว broadcast
@@ -41,7 +41,7 @@ docs/                                                              # GAME_DESIGN
 
 ```bash
 pnpm install                       # ติดตั้งทั้ง workspace
-pnpm db:up / pnpm db:down          # เปิด/ปิด PostgreSQL (docker compose)
+pnpm db:up / pnpm db:down          # เปิด/ปิด PostgreSQL (podman compose)
 pnpm db:migrate                    # prisma migrate dev (apps/server)
 pnpm db:seed                       # seed คำศัพท์ตัวอย่าง
 pnpm dev:server                    # Fastify + Socket.io (tsx watch) ที่ :4000
@@ -50,7 +50,7 @@ pnpm --filter @vocab-battle/mobile android | ios
 pnpm dev:web                       # Next.js (หลัง init apps/web)
 pnpm typecheck / pnpm test / pnpm build
 pnpm --filter @vocab-battle/game-core test
-docker compose --profile app up -d --build   # รัน server ใน container
+podman compose --profile app up -d --build   # รัน server ใน container
 ```
 
 ## Vibe Coding workflow rules

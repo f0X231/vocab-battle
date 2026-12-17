@@ -12,8 +12,8 @@
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "db:up": "docker compose up -d postgres",
-    "db:down": "docker compose down",
+    "db:up": "podman compose up -d postgres",
+    "db:down": "podman compose down",
     "db:migrate": "pnpm --filter @vocab-battle/server db:migrate",
     "db:seed": "pnpm --filter @vocab-battle/server db:seed"
   },

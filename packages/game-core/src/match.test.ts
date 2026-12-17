@@ -158,6 +158,28 @@ describe('answers & rejections (§3.5)', () => {
     expect(step.state.pendingHit?.attacker).toBe('p1');
   });
 
+  it('defender WRONG inside the window does not cancel the pending hit; tick at +600ms resolves HIT', () => {
+    let s = createMatchState(T0);
+    s = { ...s, p2: { ...s.p2, comboCount: 3, currentLevel: 2 } };
+    s = submitAnswer(s, 'p1', ok(), T0 + 1000).state;
+    const pendingBefore = s.pendingHit;
+
+    const afterWrong = submitAnswer(s, 'p2', wrong(2), T0 + 1000 + BLOCK_WINDOW_MS - 1);
+    expect(types(afterWrong)).toEqual(['WRONG']);
+    expect(afterWrong.state.p2).toMatchObject({
+      hp: MAX_HP,
+      comboCount: 0,
+      lockoutUntil: T0 + 1000 + BLOCK_WINDOW_MS - 1 + WRONG_LOCKOUT_MS,
+    });
+    expect(afterWrong.state.pendingHit).toEqual(pendingBefore);
+
+    const resolved = tick(afterWrong.state, T0 + 1000 + BLOCK_WINDOW_MS);
+    expect(types(resolved)).toEqual(['HIT']);
+    expect(resolved.state.pendingHit).toBeNull();
+    expect(resolved.state.p2.hp).toBe(MAX_HP - 160);
+    expect(resolved.state.p1.comboCount).toBe(1);
+  });
+
   it('locked-out player is rejected until lockoutUntil', () => {
     const s = submitAnswer(createMatchState(T0), 'p1', wrong(), T0 + 1000).state;
     expect(submitAnswer(s, 'p1', ok(), T0 + 1000 + WRONG_LOCKOUT_MS - 1).events[0]).toMatchObject({

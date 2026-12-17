@@ -54,7 +54,7 @@ vocab-battle/
 
 - **Node.js** ≥ 22 (LTS)
 - **pnpm** 10 — `corepack enable` (หรือ `npm i -g pnpm`)
-- **Docker** (หรือ Podman ที่มี `docker compose`) สำหรับ PostgreSQL
+- **Podman** + `podman compose` สำหรับ PostgreSQL (สคริปต์ `db:up`/`db:down` เรียก `podman compose`; ถ้าใช้ Docker ให้รัน `docker compose up -d postgres` เอง)
 - **Android:** Android Studio + Android SDK + JDK 17
 - **iOS (macOS เท่านั้น):** Xcode, CocoaPods / Ruby bundler
 - ดูรายละเอียด environment ของ RN: <https://reactnative.dev/docs/set-up-your-environment>
@@ -71,7 +71,7 @@ cp .env.example .env
 cp .env.example apps/server/.env      # Prisma/server อ่าน .env จาก apps/server
 
 # 3) ฐานข้อมูล
-pnpm db:up                             # docker compose up -d postgres
+pnpm db:up                             # podman compose up -d postgres
 pnpm db:migrate                        # สร้างตารางจาก prisma/schema.prisma
 pnpm db:seed                           # ใส่คำศัพท์ตัวอย่าง
 
@@ -105,7 +105,7 @@ pnpm typecheck        # ตรวจ type ทุก package
 pnpm test             # unit tests (game-core, server)
 pnpm build            # build ทุก package
 pnpm db:down          # ปิดฐานข้อมูล
-docker compose --profile app up -d --build   # รัน server ใน container (ต้องมี pnpm-lock.yaml)
+podman compose --profile app up -d --build   # รัน server ใน container (ต้องมี pnpm-lock.yaml)
 ```
 
 ## เอกสารเพิ่มเติม

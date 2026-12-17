@@ -3,5 +3,5 @@
   "compilerOptions": {
     "noEmit": true
   },
-  "include": ["src", "prisma/seed.ts", "tsup.config.ts"]
+  "include": ["src", "prisma/seed.ts", "tsup.config.ts", "vitest.config.ts"]
 }

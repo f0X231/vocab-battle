@@ -40,24 +40,29 @@ enum PlayerSide {
   P2
 }
 
-enum RoundOutcome {
+/// ผลของคำตอบหนึ่งครั้ง (game-core events: HIT / BLOCK / WRONG)
+enum AnswerOutcome {
   HIT
   BLOCK
-  BOTH_WRONG
-  TIMEOUT
+  WRONG
 }
 
+/// ADR-008: MVP = Guest ผูก deviceId + nickname → JWT
+/// username / email / passwordHash เป็น optional ไว้ต่อยอด account linking (Google/Apple) ภายหลัง
 model User {
   id           String   @id @default(cuid())
-  username     String   @unique
-  displayName  String?
-  passwordHash String? // TODO(phase-2): เลือกวิธี auth (password / OAuth / guest)
+  deviceId     String   @unique
+  nickname     String
+  username     String?  @unique
+  email        String?  @unique
+  passwordHash String?
   rating       Int      @default(1000)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  matchesAsP1 Match[] @relation("MatchPlayer1")
-  matchesAsP2 Match[] @relation("MatchPlayer2")
+  matchesAsP1 Match[]       @relation("MatchPlayer1")
+  matchesAsP2 Match[]       @relation("MatchPlayer2")
+  answers     MatchAnswer[]
 }
 
 model Vocabulary {
@@ -75,7 +80,7 @@ model Vocabulary {
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
 
-  rounds MatchRound[]
+  answers MatchAnswer[]
 
   @@unique([wordEn, partOfSpeech])
   @@index([difficultyLevel])
@@ -93,31 +98,34 @@ model Match {
   endedAt    DateTime?
   createdAt  DateTime    @default(now())
 
-  player1 User?        @relation("MatchPlayer1", fields: [player1Id], references: [id])
-  player2 User?        @relation("MatchPlayer2", fields: [player2Id], references: [id])
-  rounds  MatchRound[]
+  player1 User?         @relation("MatchPlayer1", fields: [player1Id], references: [id])
+  player2 User?         @relation("MatchPlayer2", fields: [player2Id], references: [id])
+  answers MatchAnswer[]
 
   @@index([status])
 }
 
-model MatchRound {
-  id           String        @id @default(cuid())
-  matchId      String
-  roundNumber  Int
-  vocabularyId String
-  p1Correct    Boolean?
-  p1AnswerMs   Int?
-  p2Correct    Boolean?
-  p2AnswerMs   Int?
-  outcome      RoundOutcome?
-  attackerSide PlayerSide?
-  damage       Int           @default(0)
-  /// combo ของฝั่งที่โจมตี ณ รอบนี้
-  combo        Int           @default(0)
-  createdAt    DateTime      @default(now())
+/// 1 แถว = คำตอบ 1 ครั้งของผู้เล่นฝั่งหนึ่ง (คิวคำถามอิสระ — ไม่มี "รอบ" ร่วมกัน, ADR-006)
+model MatchAnswer {
+  id             String        @id @default(cuid())
+  matchId        String
+  /// null = Bot / ฝั่ง AI
+  userId         String?
+  vocabId        String
+  questionLevel  Int
+  isCorrect      Boolean
+  outcome        AnswerOutcome
+  damageDealt    Int           @default(0)
+  comboAfter     Int           @default(0)
+  responseTimeMs Int?
+  createdAt      DateTime      @default(now())
 
   match      Match      @relation(fields: [matchId], references: [id], onDelete: Cascade)
-  vocabulary Vocabulary @relation(fields: [vocabularyId], references: [id])
+  user       User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+  vocabulary Vocabulary @relation(fields: [vocabId], references: [id])
 
-  @@unique([matchId, roundNumber])
+  @@index([matchId])
+  @@index([userId])
+  @@index([vocabId])
+  @@index([userId, isCorrect, vocabId])
 }

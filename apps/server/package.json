@@ -19,10 +19,13 @@
   },
   "dependencies": {
     "@fastify/cors": "^11.0.0",
+    "@fastify/jwt": "^10.2.9",
     "@prisma/client": "^6.10.0",
     "@vocab-battle/game-core": "workspace:*",
     "fastify": "^5.4.0",
-    "socket.io": "^4.8.0"
+    "fastify-plugin": "^6.0.1",
+    "socket.io": "^4.8.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",

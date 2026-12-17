@@ -1,6 +1,6 @@
 # PROGRESS
 
-- **Current Phase:** Phase 1 เสร็จ · Phase 2 เริ่มแล้ว (migration แรก + seed 80 คำ) → ถัดไป Phase 3 Mobile MVP
+- **Current Phase:** Phase 2 foundation เสร็จ (schema คิวอิสระ + Guest auth + module `auth`/`vocab`) → ถัดไป Phase 3 Mobile MVP
 - **Last Updated:** 2026-12-17
 
 > อ่านไฟล์นี้ทุกครั้งที่เริ่ม session และอัปเดตตอนจบ (ดู skill `session-progress-sync`)
@@ -31,18 +31,19 @@
 - [x] `pickDistractors`, `buildChoices`, `createQuestionChoices`, seeded RNG + `shuffle` (§4)
 - [x] Pending Hit Window (ADR-006): `createMatchState`, `submitAnswer`, `tick` (§3.5)
 - [x] `vitest` scripts: `test` (`vitest run`), `test:watch`
-- [x] **75 tests ผ่านใน repo** (`pnpm --filter @vocab-battle/game-core test`, vitest 3.2.7)
+- [x] **76 tests ผ่านใน repo** (`pnpm --filter @vocab-battle/game-core test`, vitest 3.2.7) — รวมเคส defender ตอบผิดระหว่าง pending hit แล้ว `tick` +600ms → HIT
 
 ## Phase 2 — Backend Monolith (`apps/server`)
 
 - [x] Migration แรก `20261217082632_init` (apply กับ Postgres local แล้ว)
 - [x] Seed คำศัพท์ EN–TH 80 คำ (5 ระดับ × NOUN/VERB/ADJECTIVE/ADVERB × 4) แบบ idempotent — รัน 2 รอบ ได้ 80 แถวเท่าเดิม
-- [ ] ปรับ schema ให้เข้ากับคิวอิสระ: `MatchRound` → log ต่อคำตอบ/เหตุการณ์
-- [ ] `User`: `deviceId`, `nickname` ตาม ADR-008
-- [ ] Module `auth`: guest / device ID → JWT (ADR-008)
-- [ ] Module `vocab`: `GET /api/vocab` (filter difficulty), endpoint สำหรับ sync คลังคำลงมือถือ
-- [ ] Module `match`: สร้าง/บันทึกผลแมตช์
-- [ ] Env validation + error handler + tests ด้วย `app.inject()`
+- [x] Migration `20261217094353_guest_auth_and_match_answer`: `MatchRound` → `MatchAnswer` (1 แถวต่อคำตอบ, enum `AnswerOutcome`), `User.deviceId` (unique) + `nickname`, `username`/`email`/`passwordHash` optional — Vocabulary ยัง 80 แถว
+- [x] Module `auth`: `POST /api/auth/guest` (upsert ตาม deviceId → JWT 30d), `GET /api/auth/me`, guard `app.authenticate` (ADR-008)
+- [x] Module `vocab`: `GET /api/vocab/pack` (version hash สำหรับ mobile cache), `GET /api/vocab/question` (Solo preview/debug — มีเฉลย)
+- [x] Env validation (Zod) + JSON error handler `{ error, message }` + CORS/JWT plugins + server tests 25 ตัว (`app.inject()` + in-memory repo)
+- [x] `pnpm db:up` / `db:down` ใช้ `podman compose`
+- [ ] Rate limit `POST /api/auth/guest` (ADR-008) ก่อนเปิด public
+- [ ] Module `match`: สร้าง/บันทึกผลแมตช์ + `MatchAnswer`
 - [ ] ขยายคลังคำ (ชุดใหญ่) — ดู Open Decisions
 
 ## Phase 3 — Mobile MVP (`apps/mobile`, Bare RN CLI)
@@ -74,8 +75,8 @@
 - **iOS build:** ต้องใช้ macOS + Xcode — ยืนยันเครื่องที่ใช้ build/test iOS
 - **UI asset / Rive:** ทำ asset เอง, จ้าง, หรือใช้ placeholder ก่อน
 - **แหล่งคลังคำศัพท์ชุดใหญ่** (หลักพันคำ) และ license ของข้อมูล — ตอนนี้มี 80 คำที่เขียนเอง
-- **`docker` บนเครื่องนี้เป็น shell alias ของ podman** ไม่มี binary จริง → `pnpm db:up` / `db:down` (ที่เรียก `docker compose`) จะหา `docker` ไม่เจอ; ใช้ `podman compose up -d postgres` แทน หรือติดตั้ง docker CLI shim (เช่น `podman-mac-helper` / symlink)
-- **Prisma `MatchRound` ไม่เข้ากับคิวอิสระ** — เปลี่ยนเป็น log ต่อคำตอบ/เหตุการณ์ด้วย migration ใหม่ใน Phase 2/4
+- **`prisma migrate dev` ไม่รันใน shell ที่ไม่ใช่ TTY** เมื่อมี data-loss warning → migration #2 สร้างด้วย `prisma migrate diff` แล้ว apply ด้วย `prisma migrate deploy` (ตรวจ drift = 0 แล้ว); ถ้ารันเองใน terminal ปกติใช้ `pnpm db:migrate` ได้
+- **`apps/server/.env` ยังใช้ `JWT_SECRET` เป็นค่า placeholder** จาก `.env.example` — dev แค่เตือน แต่ production จะไม่บูต (ต้อง ≥ 32 ตัวและไม่ใช่ placeholder)
 - **Prisma 7:** `package.json#prisma` (seed config) deprecated ใน Prisma 7 — ย้ายไป `prisma.config.ts` เมื่ออัปเกรด (ADR-007 ล็อก Prisma 6 ไว้ก่อน)
 - **ตัวเลขสมดุลเกม + กติกาย่อย §3.5** (ATTACK_IN_PROGRESS, buzzer-beater, ms เดียวกัน) — ยืนยันตอน playtest
 - **Latency ใน PvP:** BLOCK window 600ms วัดจาก server clock — ประเมินหลัง playtest
@@ -90,6 +91,8 @@
 
 4. **2026-12-17** — ล็อกการตัดสินใจ: ADR-005 → Accepted, ADR-007 (Fastify 5 + Prisma 6), ADR-008 (Guest/Device ID auth; ผู้ใช้ขอเลข 006 แต่ใช้ไปแล้ว) · อัปเดต CLAUDE.md (Prisma 6, Auth MVP) · `GAME_DESIGN.md` มีอยู่แล้วและตรงกับสเปกที่ส่งมาทุกค่า จึงแก้แค่ §4 · root `package.json`: `pnpm.onlyBuiltDependencies` (esbuild, prisma, @prisma/*) · `turbo.json`: `typecheck`/`test` dependsOn `db:generate` · game-core: เพิ่ม `question.ts` (`createQuestionChoices`) + เทสขอบ 599/600/601ms, cap 480 → **75/75 ผ่าน**, `pnpm typecheck` ผ่าน · seed 80 คำ (ตรวจกลุ่มละ 4 คำ, ความหมายไม่ซ้ำ, ตัวเลือกจาก game-core ใช้ได้ทุกคำ) · `prisma migrate dev --name init` + `pnpm db:seed` ×2 → 80 แถว ตรวจใน Postgres แล้วครบ 20 กลุ่ม × 4
 
+5. **2026-12-17** — Phase 2 foundation: root `db:up`/`db:down` → `podman compose` (+ README, CLAUDE.md, คอมเมนต์ใน compose) · game-core เพิ่มเทส defender WRONG ภายใน window ไม่ยกเลิก pending hit → `tick` +600ms = HIT (**76/76 ผ่าน**, ไม่ต้องแก้ `match.ts`) · ตรวจ DB ก่อนแก้: User 0, Match 0, MatchRound 0, Vocabulary 80 → migration `20261217094353_guest_auth_and_match_answer` (สร้างด้วย `migrate diff` + `migrate deploy`, drift 0) · deps ใหม่ใน server: `@fastify/jwt` 10, `fastify-plugin` 6, `zod` 4 · เพิ่ม `src/plugins/{prisma,error-handler}.ts`, `src/lib/http-error.ts`, `src/modules/auth/*`, `src/modules/vocab/*`, env validation ด้วย Zod · `pnpm typecheck` 3/3, `pnpm test` (game-core 76 + server 25), `server build` ผ่าน · HTTP smoke test 18 ข้อกับ `dist/server.js` + Postgres (Podman) ผ่านทั้งหมด, ปิด server และลบ guest user ทดสอบ 2 แถวแล้ว (User 0, Vocabulary 80) · อัปเดต `docs/API_SOCKET_EVENTS.md` (REST auth/vocab + error format), ARCHITECTURE, ADR-008 consequences, skill `monolith-module`
+
 ## Next Recommended Task
 
-Init `apps/mobile` (Bare RN CLI) และเริ่มสร้างหน้า BattleScreen แบบ Solo vs Bot โดยเชื่อมต่อกับ `packages/game-core` — ใช้ skill `rn-bare-monorepo` (คำสั่ง init อยู่ใน README) และ `game-core-rules`
+Phase 3: Init `apps/mobile` (Bare RN CLI) และเริ่มหน้า BattleScreen แบบ Solo vs Bot เชื่อมกับ `packages/game-core` — ใช้ skill `rn-bare-monorepo` (คำสั่ง init อยู่ใน README) และ `game-core-rules`; คลังคำโหลดจาก `GET /api/vocab/pack` ลง OP-SQLite ได้ภายหลัง

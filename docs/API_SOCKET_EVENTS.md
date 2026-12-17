@@ -1,24 +1,107 @@
-# API & Socket.io Events (Draft)
+# API & Socket.io Events
 
-> สถานะ: **ร่าง** — ยังไม่ได้ implement นอกจาก `GET /health`
+> สถานะ: REST `health` / `auth` / `vocab` **implemented** (2026-12-17) · `matches` และ Socket.io ยังเป็น**ร่าง**
 > แก้ไฟล์นี้ใน commit เดียวกับที่เปลี่ยน endpoint/event
 
 Base URL (dev): `http://localhost:4000`
 
 ## REST
 
-| Method | Path | Auth | คำอธิบาย |
-|---|---|---|---|
-| GET | `/health` | – | ✅ implemented — `{ "status": "ok" }` |
-| POST | `/api/auth/guest` | – | สร้าง guest user → `{ token, user }` |
-| POST | `/api/auth/register` | – | `{ username, password }` → `{ token, user }` |
-| POST | `/api/auth/login` | – | `{ username, password }` → `{ token, user }` |
-| GET | `/api/auth/me` | Bearer | ข้อมูลผู้ใช้ปัจจุบัน |
-| GET | `/api/vocab?difficulty=1&limit=50` | – | ดึงคำศัพท์ตาม difficulty |
-| GET | `/api/vocab/sync?since=<ISO date>` | – | คำที่เปลี่ยนหลัง `since` สำหรับ offline sync ของ mobile |
-| GET | `/api/matches?userId=` | Bearer | ประวัติแมตช์ |
-| GET | `/api/matches/:id` | Bearer | รายละเอียดแมตช์ + timeline (ดู Open Decision เรื่อง `MatchRound`) |
-| POST | `/api/matches/local` | Bearer (optional) | บันทึกผลแมตช์ Solo/Local ที่เล่นบนเครื่อง |
+| Method | Path | Auth | สถานะ | คำอธิบาย |
+|---|---|---|---|---|
+| GET | `/health` | – | ✅ | `{ "status": "ok" }` |
+| POST | `/api/auth/guest` | – | ✅ | Guest login / upsert ตาม `deviceId` → `{ token, user }` (ADR-008) |
+| GET | `/api/auth/me` | Bearer | ✅ | ผู้ใช้ปัจจุบัน |
+| GET | `/api/vocab/pack?level=` | – | ✅ | คลังคำสำหรับ mobile cache (OP-SQLite) |
+| GET | `/api/vocab/question?level=&excludeIds=` | – | ✅ ⚠️ debug | คำถาม + เฉลย สำหรับ **Solo preview / debug เท่านั้น** |
+| GET | `/api/matches?userId=` | Bearer | ร่าง | ประวัติแมตช์ |
+| GET | `/api/matches/:id` | Bearer | ร่าง | รายละเอียดแมตช์ + timeline จาก `MatchAnswer` |
+| POST | `/api/matches/local` | Bearer (optional) | ร่าง | บันทึกผลแมตช์ Solo/Local ที่เล่นบนเครื่อง |
+
+> `register` / `login` แบบ password ถูกตัดออกจาก MVP (ADR-008) — Google/Apple Sign-In จะผูกกับ `User` เดิมในเฟสถัดไป
+
+### รูปแบบ error (ทุก endpoint)
+
+```ts
+{ error: string; message: string; issues?: { path: string; message: string }[] }
+```
+
+| Status | `error` | เมื่อไร |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | body/query ไม่ผ่าน Zod (มี `issues`) |
+| 400 | `BAD_REQUEST` | JSON พัง ฯลฯ (error จาก Fastify) |
+| 401 | `UNAUTHORIZED` | ไม่มี Bearer token / token ผิดหรือหมดอายุ / user ถูกลบแล้ว |
+| 404 | `NOT_FOUND` | route ไม่มี หรือไม่มีคำศัพท์ใน level ที่ขอ |
+| 413 | `PAYLOAD_TOO_LARGE` | body > 16 KB |
+| 500 | `INTERNAL_SERVER_ERROR` | error ที่ไม่คาดไว้ — message เป็น `"Internal Server Error"` เสมอ (ไม่ส่ง stack) |
+| 503 | `INSUFFICIENT_DISTRACTORS` | คลังคำไม่พอสร้างตัวเลือกหลอก 3 ข้อ |
+
+### `POST /api/auth/guest`
+
+Body (JSON) — ทุก field ถูก trim ก่อนตรวจ:
+
+| Field | กติกา |
+|---|---|
+| `deviceId` | string 8–128 ตัว, `[A-Za-z0-9._:-]` เท่านั้น (เช่น UUID ที่แอปสร้างแล้วเก็บไว้) |
+| `nickname` | string 2–24 ตัว (นับ UTF-16 code unit — สระ/วรรณยุกต์ไทยนับเป็นตัว), ห้ามอักขระควบคุม |
+
+- `deviceId` ใหม่ → สร้าง `User` → **201**
+- `deviceId` เดิม → **200**, `user.id` เดิม; อัปเดต `nickname` เฉพาะเมื่อส่งมาต่างจากเดิม; ออก token ใหม่ทุกครั้ง
+- JWT: HS256 ลงนามด้วย `JWT_SECRET`, payload `{ sub: user.id }`, อายุ `JWT_EXPIRES_IN` (default `30d`)
+
+```jsonc
+// 200 / 201
+{ "token": "<jwt>", "user": { "id": "cmx…", "nickname": "Alice", "createdAt": "2026-12-17T09:48:29.802Z", "updatedAt": "…" } }
+```
+
+ไม่ส่ง `deviceId`, `email`, `passwordHash` กลับไปใน response ใดๆ
+
+### `GET /api/auth/me`
+
+Header `Authorization: Bearer <token>` → **200** `{ "user": { id, nickname, createdAt, updatedAt } }` · ไม่มี/ผิด/หมดอายุ/ไม่พบ user → **401**
+
+Guard เดียวกันใช้ซ้ำได้ใน module อื่น: `{ preHandler: app.authenticate }` แล้วอ่าน `request.authUser`
+
+### `GET /api/vocab/pack`
+
+Query: `level` (optional, integer 1–5; ผิด → 400)
+
+```jsonc
+// 200
+{
+  "version": "03bedba3c9473781",          // sha256(id|updatedAt ทุกแถว) 16 hex — เปลี่ยนเมื่อเพิ่ม/ลบ/แก้คำ
+  "latestUpdatedAt": "2026-12-17T08:26:43.164Z", // null ถ้าว่าง
+  "count": 80,
+  "items": [{ "id", "wordEn", "meaningTh", "partOfSpeech", "difficultyLevel", "updatedAt" }]
+}
+```
+
+- เรียงตาม `difficultyLevel` → `partOfSpeech` (**ลำดับ enum ใน schema**: NOUN, VERB, ADJECTIVE, ADVERB, …) → `wordEn`
+- `version` คิดจากชุดที่กรองแล้ว (`?level=1` มี version ของตัวเอง) — client เก็บไว้แล้วเทียบเพื่อตัดสินใจโหลดใหม่
+- ไม่ส่ง `distractors` (deprecated, GAME_DESIGN §4) — client สร้างตัวเลือกเองด้วย `createQuestionChoices` จาก `game-core`
+
+### `GET /api/vocab/question` — ⚠️ Solo preview / debug เท่านั้น
+
+> response **มีเฉลย** (`correctIndex`) — ห้ามใช้ในโหมด PvP; PvP จริงส่งคำถามผ่าน Socket.io `question:next` ซึ่ง**ไม่มีเฉลย** และ server เป็นคนตรวจคำตอบ
+
+Query:
+
+| Param | กติกา |
+|---|---|
+| `level` | integer 1–5, default `1` |
+| `excludeIds` | optional, vocab id คั่นด้วย comma (ตัดช่องว่าง/ค่าว่าง/ซ้ำ), ไม่เกิน 200 id, id ละ ≤ 64 ตัว |
+
+- สุ่มคำจาก `difficultyLevel = level` ที่ไม่อยู่ใน `excludeIds`; ถ้าถูก exclude หมด → สุ่มจากทั้ง level แล้วตั้ง `excludeFallback: true`
+- ตัวเลือกหลอกจาก `createQuestionChoices` (POS เดียวกัน + level เดียวกันก่อน → ±1 level) ใช้ RNG ที่ seed จาก `crypto.randomInt`
+- ตอบ `Cache-Control: no-store`
+
+```jsonc
+// 200
+{ "questionId": "cmx…",   // = vocab id ของคำที่ถาม (ส่งกลับมาใน excludeIds ได้)
+  "wordEn": "recently", "partOfSpeech": "ADVERB", "difficultyLevel": 3,
+  "choices": ["ที่จริงแล้ว", "น่าจะ", "เมื่อเร็ว ๆ นี้", "ทันใดนั้น"],
+  "correctIndex": 2, "excludeFallback": false }
+```
 
 ## Socket.io
 
@@ -33,7 +116,7 @@ Base URL (dev): `http://localhost:4000`
 | Event | ทิศทาง | ส่งถึง | Payload (ร่าง) |
 |---|---|---|---|
 | `match:join` | C→S | – | `{ mode: "quick" } \| { matchId: string }` |
-| `match:joined` | S→C | ผู้เข้าห้อง | `{ matchId, side: "p1" \| "p2", opponent: { id, displayName } \| null }` |
+| `match:joined` | S→C | ผู้เข้าห้อง | `{ matchId, side: "p1" \| "p2", opponent: { id, nickname } \| null }` |
 | `match:start` | S→C | room | `{ matchId, serverNow: number, startedAtMs, endsAtMs, state: PublicMatchState }` |
 | `match:leave` | C→S | – | `{ matchId }` |
 | `error` | S→C | ผู้เกี่ยวข้อง | `{ code: string, message: string }` |

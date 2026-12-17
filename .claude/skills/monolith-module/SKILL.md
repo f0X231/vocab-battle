@@ -37,7 +37,7 @@ module หนึ่งเรียกอีก module ได้ผ่าน **se
 - client ส่งได้แค่ **intent**: `answer:submit { matchId, questionId, choiceIndex }` — ห้ามรับ `damage`, `hp`, `combo`, `correct`, หรือ timestamp จาก client เป็นความจริง
 - server เป็นคนตรวจคำตอบ, จับเวลา (`answeredAtMs` จาก clock ของ server นับจากตอนส่ง `question:next`) และเรียก `@vocab-battle/game-core` เพื่อ resolve รอบ
 - server ไม่ส่งคำตอบที่ถูกไปกับ `question:next` (ส่งเฉพาะ choices)
-- state ของห้องที่กำลังเล่นเก็บใน memory ของ game-room (Map) แล้ว persist ผลรอบ/แมตช์ลง Prisma (`MatchRound`, `Match`)
+- state ของห้องที่กำลังเล่นเก็บใน memory ของ game-room (Map) แล้ว persist คำตอบ/แมตช์ลง Prisma (`MatchAnswer` 1 แถวต่อคำตอบ, `Match`)
 - validate ทุก socket payload; ตรวจว่า socket เป็นสมาชิกห้องนั้นจริง; กันส่งซ้ำ (answer ซ้ำต่อคำถาม = ignore)
 - ใช้ Socket.io room ชื่อ `match:<matchId>`; broadcast `battle:resolve` / `battle:end` ไปที่ room
 - เมื่อขยายหลาย instance ภายหลัง: ต้องใช้ Socket.io adapter (เช่น Redis) + sticky session — บันทึกเป็น ADR ก่อน

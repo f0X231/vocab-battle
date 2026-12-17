@@ -23,7 +23,7 @@
                 │ Prisma
                 ▼
         ┌──────────────┐
-        │ PostgreSQL   │  User · Vocabulary · Match · MatchRound
+        │ PostgreSQL   │  User · Vocabulary · Match · MatchAnswer
         └──────────────┘
 
         packages/game-core (Pure TS) ──▶ ใช้โดย mobile, web, server

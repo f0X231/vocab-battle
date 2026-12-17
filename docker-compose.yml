@@ -1,6 +1,6 @@
 # Local development infrastructure
-#   docker compose up -d postgres          -> เฉพาะฐานข้อมูล (ใช้ตอนพัฒนาปกติ)
-#   docker compose --profile app up -d     -> ฐานข้อมูล + server container
+#   podman compose up -d postgres          -> เฉพาะฐานข้อมูล (ใช้ตอนพัฒนาปกติ)
+#   podman compose --profile app up -d     -> ฐานข้อมูล + server container
 services:
   postgres:
     image: postgres:16-alpine
