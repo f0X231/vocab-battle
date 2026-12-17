@@ -112,6 +112,7 @@ t0: A ตอบถูก ──► pendingHit(A) เปิด  [UI: A พุ่�
 
 - **กฎสร้างตัวเลือกหลอก (3 ตัวเลือกหลอก + 1 เฉลย):**
   - เลือกจาก `partOfSpeech` เดียวกันและ `difficultyLevel` เดียวกันก่อน (ถ้าคลังไม่พอค่อยขยายเป็น `±1` level โดย **ยังต้องเป็น `partOfSpeech` เดียวกัน**; ถ้ายังไม่พอ → error ให้เติมคลังคำ)
-  - คอลัมน์ `Vocabulary.distractors` ใน DB เป็น optional manual override (deprecated สำหรับการสร้างตัวเลือกปกติ)
+  - คอลัมน์ `Vocabulary.distractors` ใน DB เป็นข้อมูลอ้างอิง/fallback (deprecated สำหรับการสร้างตัวเลือกปกติ) — seed เติมด้วยความหมายของอีก 3 คำในกลุ่มเดียวกัน
+  - คลังเริ่มต้น (`apps/server/prisma/seed.ts`): 80 คำ = 5 ระดับ × 4 ชนิดคำ (`NOUN`, `VERB`, `ADJECTIVE`, `ADVERB`) × 4 คำ ทุกคำจึงมีตัวเลือกหลอกใน level + POS เดียวกันครบ
   - ห้ามมี `meaningTh` ซ้ำกันในข้อเดียวกัน
   - ฟังก์ชันสลับตำแหน่งตัวเลือกใน `game-core` ต้องรับ RNG ภายนอกได้เพื่อให้เขียน Unit Test แบบ deterministic ได้

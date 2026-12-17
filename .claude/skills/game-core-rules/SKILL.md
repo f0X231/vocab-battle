@@ -18,6 +18,7 @@ description: ใช้เมื่อออกแบบ แก้ไข หร�
 | `battle.ts` | การเปลี่ยน `PlayerState`: `resolveHit`, `applyDamageTaken`, `applyWrongAnswer`, `resolveBlock`, `isLockedOut` | §3.2, §3.3 |
 | `match.ts` | `determineMatchResult` + match reducer `createMatchState` / `submitAnswer` / `tick` (Pending Hit Window) | §3.4, §3.5 |
 | `choices.ts` | `pickDistractors`, `buildChoices` | §4 |
+| `question.ts` | `createQuestionChoices` (เฉลย + ตัวหลอก 3 ตัว สลับด้วย RNG ภายนอก) | §4 |
 | `rng.ts` | `createSeededRng`, `shuffle`, `randomInt` | — |
 
 ## กฎความ Pure (ต้องผ่านทุกข้อ)
@@ -33,7 +34,7 @@ description: ใช้เมื่อออกแบบ แก้ไข หร�
 1. ตรวจว่า `docs/GAME_DESIGN.md` อัปเดตแล้ว (ถ้ายัง → ถามผู้ใช้ / แก้เอกสารก่อน)
 2. แก้ constants / ฟังก์ชัน แล้ว export ผ่าน `src/index.ts`
 3. แก้/เพิ่มเทส `src/<name>.test.ts` (vitest) — เทสตารางดาเมจใน `battle.test.ts` ต้องตรงกับตาราง §3.1 เสมอ
-4. `pnpm --filter @vocab-battle/game-core typecheck && pnpm --filter @vocab-battle/game-core test`
+4. `pnpm --filter @vocab-battle/game-core typecheck && pnpm --filter @vocab-battle/game-core test` (watch: `test:watch`)
 5. แจ้งผลกระทบต่อ server (`game-room`) และ mobile (store/UI)
 
 ## Checklist unit test

@@ -14,6 +14,11 @@ describe('calculateDamage (GAME_DESIGN §3.1)', () => {
     expect(calculateDamage(combo, level)).toBe(expected);
   });
 
+  it('max cap: combo >= 5 at level 5 => 480', () => {
+    expect(calculateDamage(5, 5)).toBe(480);
+    expect(calculateDamage(99, 5)).toBe(480);
+  });
+
   it('caps combo bonus at MAX_COMBO_BONUS_STACK', () => {
     expect(calculateDamage(5, 1)).toBe(calculateDamage(50, 1));
   });
@@ -54,6 +59,16 @@ describe('isBlock (§3.3)', () => {
     expect(isBlock(1000, 1000 + BLOCK_WINDOW_MS)).toBe(true);
     expect(isBlock(1000 + BLOCK_WINDOW_MS, 1000)).toBe(true);
   });
+  it.each([
+    [599, true],
+    [600, true],
+    [601, false],
+  ])('gap %ims => block %s (BLOCK_WINDOW_MS = 600)', (gap, expected) => {
+    expect(BLOCK_WINDOW_MS).toBe(600);
+    expect(isBlock(5000, 5000 + gap)).toBe(expected);
+    expect(isBlock(5000 + gap, 5000)).toBe(expected);
+  });
+
   it('does not block 1ms past the window', () => {
     expect(isBlock(1000, 1001 + BLOCK_WINDOW_MS)).toBe(false);
   });

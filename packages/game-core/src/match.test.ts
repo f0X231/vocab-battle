@@ -101,6 +101,20 @@ describe('Pending Hit Window (GAME_DESIGN §3.5)', () => {
     expect(tick(step.state, T0 + 3000).events).toEqual([]);
   });
 
+  it.each([
+    [599, ['BLOCK']],
+    [600, ['BLOCK']],
+    [601, ['HIT', 'ATTACK_PENDING']],
+  ])('opponent correct %ims after the attack => %j', (gap, expected) => {
+    const s = submitAnswer(createMatchState(T0), 'p1', ok(), T0 + 1000).state;
+    const step = submitAnswer(s, 'p2', ok(), T0 + 1000 + gap);
+    expect(types(step)).toEqual(expected);
+    if (gap <= BLOCK_WINDOW_MS) {
+      expect(step.state.p1.hp).toBe(MAX_HP);
+      expect(step.state.p2.hp).toBe(MAX_HP);
+    }
+  });
+
   it('opponent answer exactly at the window edge still BLOCKs (§3.3 inclusive)', () => {
     const s = submitAnswer(createMatchState(T0), 'p1', ok(), T0 + 1000).state;
     expect(types(submitAnswer(s, 'p2', ok(), T0 + 1000 + BLOCK_WINDOW_MS))).toEqual(['BLOCK']);

@@ -11,7 +11,7 @@ Monorepo + Monolith — **Mobile ก่อน, Web ทีหลัง**
 |---|---|
 | `apps/mobile` | **Bare React Native CLI** + TypeScript — **ห้ามใช้ Expo ทุกรูปแบบ** (ไม่มี `expo`, `expo-*`, `app.json` แบบ Expo, EAS) |
 | `apps/web` | Next.js App Router + TypeScript (+ Framer Motion, Rive) |
-| `apps/server` | Node.js Monolith: Fastify 5 + Socket.io + Prisma + PostgreSQL |
+| `apps/server` | Node.js Monolith: **Fastify 5** + Socket.io + **Prisma 6** + PostgreSQL (ล็อกไว้ ADR-007) |
 | `packages/game-core` | **Pure TypeScript เท่านั้น** — ห้าม import React / React Native / Node APIs / DOM |
 | `packages/tsconfig` | base / node / react tsconfig ที่แชร์ทั้ง repo |
 | Tooling | pnpm workspaces (`node-linker=hoisted`) + Turborepo + docker compose |
@@ -21,6 +21,7 @@ Monorepo + Monolith — **Mobile ก่อน, Web ทีหลัง**
 - กติกาเกม (combo, damage, block window, difficulty) อยู่ที่ `packages/game-core` ที่เดียว ห้ามเขียนซ้ำในแอป
 - **ตัวเลขและสูตรเกมยึด `docs/GAME_DESIGN.md`** — ปรับสมดุลต้องแก้เอกสารนั้นก่อน แล้วค่อยแก้โค้ด + unit test
 - Mobile: คลังคำศัพท์ offline = `@op-engineering/op-sqlite`, settings/flags เล็กๆ = `react-native-mmkv`
+- **Auth MVP = Guest / Device ID + nickname → JWT** (ADR-008); Google/Apple Login เฟสถัดไป
 
 ## Folder map (โค้ดใหม่วางที่ไหน)
 

@@ -6,3 +6,4 @@ export * from './battle';
 export * from './match';
 export * from './rng';
 export * from './choices';
+export * from './question';

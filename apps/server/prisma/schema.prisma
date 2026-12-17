@@ -68,7 +68,8 @@ model Vocabulary {
   /// 1 (ง่าย) .. 5 (ยาก) — ต้องตรงกับ MIN/MAX_DIFFICULTY ใน @vocab-battle/game-core
   difficultyLevel Int
   /// DEPRECATED สำหรับการสร้างตัวเลือกปกติ — ตัวเลือกหลอกสร้างแบบ dynamic จากคลังด้วย
-  /// game-core `pickDistractors` (GAME_DESIGN.md §4). ใช้เป็น manual override ได้ (ว่าง = ไม่ override)
+  /// game-core `pickDistractors` / `createQuestionChoices` (GAME_DESIGN.md §4)
+  /// seed เติมค่าเป็นความหมายของอีก 3 คำในกลุ่ม (level, POS) เดียวกัน ไว้เป็นข้อมูลอ้างอิง/fallback
   distractors     String[]     @default([])
   exampleEn       String?
   createdAt       DateTime     @default(now())

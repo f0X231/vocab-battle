@@ -1,6 +1,6 @@
 # PROGRESS
 
-- **Current Phase:** Phase 1 (`packages/game-core`) เสร็จในเชิงโค้ด — รอรันเทสใน repo จริง แล้วไป Phase 2
+- **Current Phase:** Phase 1 เสร็จ · Phase 2 เริ่มแล้ว (migration แรก + seed 80 คำ) → ถัดไป Phase 3 Mobile MVP
 - **Last Updated:** 2026-12-17
 
 > อ่านไฟล์นี้ทุกครั้งที่เริ่ม session และอัปเดตตอนจบ (ดู skill `session-progress-sync`)
@@ -11,43 +11,44 @@
 - [x] Folder structure + `.gitkeep`
 - [x] Root config: `package.json`, `pnpm-workspace.yaml`, `.npmrc`, `turbo.json`, `docker-compose.yml`, `.env.example`, `.gitignore`
 - [x] `packages/tsconfig` (base / node / react)
-- [x] `packages/game-core` stubs (types, constants, function signatures)
 - [x] `apps/server` starter (Fastify + Socket.io stub, Prisma schema, seed, Dockerfile)
 - [x] Claude foundation: `CLAUDE.md` + 4 skills ใน `.claude/skills/`
-- [x] Docs: `README.md`, `PROGRESS.md`, `docs/ARCHITECTURE.md`, `docs/API_SOCKET_EVENTS.md`, `docs/DECISIONS.md`
-- [ ] ติดตั้ง pnpm และรัน `pnpm install` (สร้าง `pnpm-lock.yaml`)
-- [ ] `pnpm typecheck` ผ่าน
-- [ ] `pnpm db:up` + `pnpm db:migrate` ครั้งแรก
+- [x] Docs: `README.md`, `PROGRESS.md`, `docs/ARCHITECTURE.md`, `docs/API_SOCKET_EVENTS.md`, `docs/DECISIONS.md`, `docs/GAME_DESIGN.md`
+- [x] pnpm 10.12.1 + `pnpm install` + `pnpm-lock.yaml`
+- [x] `pnpm typecheck` ผ่าน (3/3 tasks)
+- [x] PostgreSQL (Podman) + migration แรก
+- [x] Initial git commit
 - [ ] Init `apps/mobile` ด้วย `@react-native-community/cli` (ดู README)
-- [ ] Initial git commit
 
-## Phase 1 — `packages/game-core`
+## Phase 1 — `packages/game-core` ✅
 
 - [x] `docs/GAME_DESIGN.md` = balance spec (source of truth)
-- [x] Constants ตามสเปก §2
+- [x] Constants ตามสเปก §2 (ตรงกับสเปกทุกค่า)
 - [x] `calculateDamage`, `calculateBlockDamage`, `toHitLabel`, `isBlock` (§3.1, §3.3)
 - [x] `levelAfterCorrect`, `levelAfterWrong`, `clampDifficulty` (§3.2)
 - [x] `resolveHit`, `applyDamageTaken`, `applyWrongAnswer`, `resolveBlock`, `isLockedOut` (§3.2, §3.3)
 - [x] `determineMatchResult` (§3.4)
-- [x] `pickDistractors`, `buildChoices`, seeded RNG + `shuffle` (§4)
-- [x] ตัดสินใจ BLOCK timing = Pending Hit Window แบบ (A) → ADR-006, GAME_DESIGN §3.5
-- [x] Match reducer: `createMatchState`, `submitAnswer`, `tick`, `pendingHit`, events (`ATTACK_PENDING`/`HIT`/`BLOCK`/`WRONG`/`ANSWER_REJECTED`/`MATCH_END`)
-- [x] Unit tests 64 ตัว ผ่าน (รันด้วย vitest 3.2.7 + tsc 5 ใน scratchpad copy ไม่ใช่ผ่าน `pnpm test` ใน repo)
-- [ ] รัน `pnpm --filter @vocab-battle/game-core test` ใน repo จริงหลัง `pnpm install`
+- [x] `pickDistractors`, `buildChoices`, `createQuestionChoices`, seeded RNG + `shuffle` (§4)
+- [x] Pending Hit Window (ADR-006): `createMatchState`, `submitAnswer`, `tick` (§3.5)
+- [x] `vitest` scripts: `test` (`vitest run`), `test:watch`
+- [x] **75 tests ผ่านใน repo** (`pnpm --filter @vocab-battle/game-core test`, vitest 3.2.7)
 
 ## Phase 2 — Backend Monolith (`apps/server`)
 
-- [ ] Migration แรกจาก `schema.prisma`
-- [ ] Seed คำศัพท์ EN–TH (ชุดเริ่มต้น ≥ 200 คำ ครบ difficulty 1–5 พร้อม distractors)
+- [x] Migration แรก `20261217082632_init` (apply กับ Postgres local แล้ว)
+- [x] Seed คำศัพท์ EN–TH 80 คำ (5 ระดับ × NOUN/VERB/ADJECTIVE/ADVERB × 4) แบบ idempotent — รัน 2 รอบ ได้ 80 แถวเท่าเดิม
+- [ ] ปรับ schema ให้เข้ากับคิวอิสระ: `MatchRound` → log ต่อคำตอบ/เหตุการณ์
+- [ ] `User`: `deviceId`, `nickname` ตาม ADR-008
+- [ ] Module `auth`: guest / device ID → JWT (ADR-008)
 - [ ] Module `vocab`: `GET /api/vocab` (filter difficulty), endpoint สำหรับ sync คลังคำลงมือถือ
-- [ ] Module `auth`: guest / register / login (JWT)
 - [ ] Module `match`: สร้าง/บันทึกผลแมตช์
 - [ ] Env validation + error handler + tests ด้วย `app.inject()`
+- [ ] ขยายคลังคำ (ชุดใหญ่) — ดู Open Decisions
 
 ## Phase 3 — Mobile MVP (`apps/mobile`, Bare RN CLI)
 
 - [ ] Init project + merge metro config + เชื่อม `game-core`
-- [ ] Battle screen: HP bar, damage number, hit label (`1 HIT`/`2 HIT`/`BLOCK`)
+- [ ] BattleScreen: HP bar, damage number, hit label (`1 HIT`/`2 HIT`/`BLOCK`), แอนิเมชันชาร์จระหว่าง pending hit
 - [ ] Solo vs Bot (bot ตอบด้วยความแม่นยำ/เวลาที่ปรับตาม difficulty)
 - [ ] Local Split-screen 2 ผู้เล่น
 - [ ] คลังคำ offline ด้วย OP-SQLite + settings ด้วย MMKV
@@ -57,7 +58,7 @@
 ## Phase 4 — Online PvP
 
 - [ ] Module `game-room`: matchmaking + Socket.io rooms
-- [ ] Server-authoritative round resolution ด้วย `game-core`
+- [ ] Server-authoritative timeline ด้วย `game-core` (`submitAnswer` / `tick`)
 - [ ] Events ตาม `docs/API_SOCKET_EVENTS.md`
 - [ ] Reconnect / disconnect / timeout handling
 - [ ] Mobile client เชื่อม socket
@@ -70,18 +71,14 @@
 
 ## Blockers / Open Decisions
 
-- **pnpm ยังไม่ได้ติดตั้งในเครื่อง** (ตรวจตอน audit: `pnpm: command not found`) → `corepack enable`; `packageManager` ตั้งไว้ที่ `pnpm@10.12.1` ปรับได้
-- **Docker runtime:** เครื่องนี้ `docker --version` รายงานเป็น Podman 6.2.1 → ต้องยืนยันว่า `docker compose` ใช้งานได้
 - **iOS build:** ต้องใช้ macOS + Xcode — ยืนยันเครื่องที่ใช้ build/test iOS
 - **UI asset / Rive:** ทำ asset เอง, จ้าง, หรือใช้ placeholder ก่อน
-- **Fastify vs Express:** เลือก Fastify ไว้ (ยังไม่มีโค้ดเดิม) — รอยืนยัน
-- **Prisma 6 vs 7:** ตั้งไว้ Prisma 6 (schema แบบ `url = env(...)`) เพื่อความเรียบง่าย; Prisma 7 เปลี่ยนวิธีตั้ง datasource — พิจารณาอัปเกรดภายหลัง
-- **Auth:** guest-first หรือบังคับ login, password vs OAuth
-- **ตัวเลขสมดุลเกม:** ยึด `docs/GAME_DESIGN.md` แล้ว — ยังต้อง playtest (ตอนนี้ตอบถูก 5 ข้อติดกัน = KO คู่แข่งที่ HP เต็ม)
-- **กติกาย่อยของ §3.5 ที่ผมกำหนดเอง (รอยืนยันตอน playtest):** ผู้โจมตีตอบไม่ได้ระหว่างชาร์จ (`ATTACK_IN_PROGRESS`), hit ที่ค้างตอนหมดเวลาลงเป็น buzzer-beater ที่ `endsAt`, เหตุการณ์ ms เดียวกันตัดสินตามลำดับที่ server ประมวลผล
-- **Prisma `MatchRound` ไม่เข้ากับคิวอิสระ:** model ปัจจุบันเก็บคำตอบ p1/p2 ต่อ "รอบ" แต่เกมไม่มีรอบร่วมแล้ว → ควรเปลี่ยนเป็น log ต่อคำตอบ/เหตุการณ์ (เช่น `MatchAnswer` + `MatchEvent`) ใน Phase 2 — ยังไม่ได้แก้ schema
-- **Latency ใน PvP:** BLOCK window 600ms วัดจาก server clock ผู้เล่นที่ ping สูงจะ block ได้ยากกว่า — ประเมินหลัง playtest
-- **แหล่งคลังคำศัพท์ EN–TH** และ license ของข้อมูล
+- **แหล่งคลังคำศัพท์ชุดใหญ่** (หลักพันคำ) และ license ของข้อมูล — ตอนนี้มี 80 คำที่เขียนเอง
+- **`docker` บนเครื่องนี้เป็น shell alias ของ podman** ไม่มี binary จริง → `pnpm db:up` / `db:down` (ที่เรียก `docker compose`) จะหา `docker` ไม่เจอ; ใช้ `podman compose up -d postgres` แทน หรือติดตั้ง docker CLI shim (เช่น `podman-mac-helper` / symlink)
+- **Prisma `MatchRound` ไม่เข้ากับคิวอิสระ** — เปลี่ยนเป็น log ต่อคำตอบ/เหตุการณ์ด้วย migration ใหม่ใน Phase 2/4
+- **Prisma 7:** `package.json#prisma` (seed config) deprecated ใน Prisma 7 — ย้ายไป `prisma.config.ts` เมื่ออัปเกรด (ADR-007 ล็อก Prisma 6 ไว้ก่อน)
+- **ตัวเลขสมดุลเกม + กติกาย่อย §3.5** (ATTACK_IN_PROGRESS, buzzer-beater, ms เดียวกัน) — ยืนยันตอน playtest
+- **Latency ใน PvP:** BLOCK window 600ms วัดจาก server clock — ประเมินหลัง playtest
 
 ## Session Log
 
@@ -91,6 +88,8 @@
 
 3. **2026-12-17** — ตัดสินใจ BLOCK timing แบบ (A) Pending Hit Window (ADR-006); เพิ่ม match reducer `createMatchState`/`submitAnswer`/`tick` ใน `packages/game-core/src/match.ts` + types; เทสรวม 64 ตัวผ่าน (vitest 3.2.7 + tsc ใน scratchpad copy); อัปเดต GAME_DESIGN §1/§3.3/§3.4/§3.5/§4, ARCHITECTURE (state machine + PvP flow แบบคิวอิสระ), API_SOCKET_EVENTS (`attack:pending`, `battle:resolve` HIT/BLOCK, `answer:result`), mark `Vocabulary.distractors` เป็น optional override (`@default([])`) — ยังไม่ได้รัน `prisma format`/migrate
 
+4. **2026-12-17** — ล็อกการตัดสินใจ: ADR-005 → Accepted, ADR-007 (Fastify 5 + Prisma 6), ADR-008 (Guest/Device ID auth; ผู้ใช้ขอเลข 006 แต่ใช้ไปแล้ว) · อัปเดต CLAUDE.md (Prisma 6, Auth MVP) · `GAME_DESIGN.md` มีอยู่แล้วและตรงกับสเปกที่ส่งมาทุกค่า จึงแก้แค่ §4 · root `package.json`: `pnpm.onlyBuiltDependencies` (esbuild, prisma, @prisma/*) · `turbo.json`: `typecheck`/`test` dependsOn `db:generate` · game-core: เพิ่ม `question.ts` (`createQuestionChoices`) + เทสขอบ 599/600/601ms, cap 480 → **75/75 ผ่าน**, `pnpm typecheck` ผ่าน · seed 80 คำ (ตรวจกลุ่มละ 4 คำ, ความหมายไม่ซ้ำ, ตัวเลือกจาก game-core ใช้ได้ทุกคำ) · `prisma migrate dev --name init` + `pnpm db:seed` ×2 → 80 แถว ตรวจใน Postgres แล้วครบ 20 กลุ่ม × 4
+
 ## Next Recommended Task
 
-รัน `pnpm install` + `pnpm --filter @vocab-battle/game-core typecheck && pnpm --filter @vocab-battle/game-core test` ให้ผ่านใน repo จริง แล้วเริ่ม **Phase 2: ปรับ Prisma schema ให้เข้ากับคิวอิสระ (`MatchRound` → log ต่อคำตอบ/เหตุการณ์) + migration แรก** — ใช้ skill `monolith-module`
+Init `apps/mobile` (Bare RN CLI) และเริ่มสร้างหน้า BattleScreen แบบ Solo vs Bot โดยเชื่อมต่อกับ `packages/game-core` — ใช้ skill `rn-bare-monorepo` (คำสั่ง init อยู่ใน README) และ `game-core-rules`
