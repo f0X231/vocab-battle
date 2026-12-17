@@ -1,0 +1,121 @@
+// Prisma schema — vocab-battle
+// Docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PartOfSpeech {
+  NOUN
+  VERB
+  ADJECTIVE
+  ADVERB
+  PRONOUN
+  PREPOSITION
+  CONJUNCTION
+  INTERJECTION
+  PHRASE
+}
+
+enum MatchMode {
+  SOLO_BOT
+  LOCAL_SPLIT
+  ONLINE_PVP
+}
+
+enum MatchStatus {
+  WAITING
+  IN_PROGRESS
+  FINISHED
+  ABANDONED
+}
+
+enum PlayerSide {
+  P1
+  P2
+}
+
+enum RoundOutcome {
+  HIT
+  BLOCK
+  BOTH_WRONG
+  TIMEOUT
+}
+
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  displayName  String?
+  passwordHash String? // TODO(phase-2): เลือกวิธี auth (password / OAuth / guest)
+  rating       Int      @default(1000)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  matchesAsP1 Match[] @relation("MatchPlayer1")
+  matchesAsP2 Match[] @relation("MatchPlayer2")
+}
+
+model Vocabulary {
+  id              String       @id @default(cuid())
+  wordEn          String
+  meaningTh       String
+  partOfSpeech    PartOfSpeech
+  /// 1 (ง่าย) .. 5 (ยาก) — ต้องตรงกับ MIN/MAX_DIFFICULTY ใน @vocab-battle/game-core
+  difficultyLevel Int
+  /// ตัวเลือกหลอก (ความหมายภาษาไทยที่ผิด)
+  distractors     String[]
+  exampleEn       String?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  rounds MatchRound[]
+
+  @@unique([wordEn, partOfSpeech])
+  @@index([difficultyLevel])
+}
+
+model Match {
+  id         String      @id @default(cuid())
+  mode       MatchMode
+  status     MatchStatus @default(WAITING)
+  /// null = bot หรือผู้เล่นที่ไม่ได้ login
+  player1Id  String?
+  player2Id  String?
+  winnerSide PlayerSide?
+  startedAt  DateTime?
+  endedAt    DateTime?
+  createdAt  DateTime    @default(now())
+
+  player1 User?        @relation("MatchPlayer1", fields: [player1Id], references: [id])
+  player2 User?        @relation("MatchPlayer2", fields: [player2Id], references: [id])
+  rounds  MatchRound[]
+
+  @@index([status])
+}
+
+model MatchRound {
+  id           String        @id @default(cuid())
+  matchId      String
+  roundNumber  Int
+  vocabularyId String
+  p1Correct    Boolean?
+  p1AnswerMs   Int?
+  p2Correct    Boolean?
+  p2AnswerMs   Int?
+  outcome      RoundOutcome?
+  attackerSide PlayerSide?
+  damage       Int           @default(0)
+  /// combo ของฝั่งที่โจมตี ณ รอบนี้
+  combo        Int           @default(0)
+  createdAt    DateTime      @default(now())
+
+  match      Match      @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  vocabulary Vocabulary @relation(fields: [vocabularyId], references: [id])
+
+  @@unique([matchId, roundNumber])
+}

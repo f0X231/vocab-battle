@@ -1,0 +1,7 @@
+{
+  "extends": "@vocab-battle/tsconfig/node.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": ["src", "prisma/seed.ts", "tsup.config.ts"]
+}

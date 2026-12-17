@@ -1,0 +1,10 @@
+{
+  "extends": "@vocab-battle/tsconfig/base.json",
+  "compilerOptions": {
+    // Purity guard: ไม่มี DOM, ไม่มี @types/node -> ถ้าเผลอใช้ window / process / Buffer จะ typecheck ไม่ผ่าน
+    "lib": ["ES2022"],
+    "types": [],
+    "noEmit": true
+  },
+  "include": ["src"]
+}
