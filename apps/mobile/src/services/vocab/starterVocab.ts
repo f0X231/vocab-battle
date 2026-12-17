@@ -1,0 +1,59 @@
+import type { StarterPos, VocabItem } from './types';
+
+type Pair = readonly [wordEn: string, meaningTh: string];
+
+/**
+ * คลังคำตั้งต้นแบบ offline (80 คำ = 5 ระดับ A1–C1 × 4 ชนิดคำ × 4 คำ) — GAME_DESIGN.md §4
+ * ⚠️ สำเนาเดียวกับ apps/server/prisma/seed.ts (VOCABULARY) — ใช้เล่น Solo ได้ทันทีโดยไม่ต้องเปิด server
+ * ขั้นถัดไป: โหลดจาก `GET /api/vocab/pack` ลง OP-SQLite แล้วใช้แทนไฟล์นี้ (ดู VocabSource)
+ */
+const STARTER: Record<1 | 2 | 3 | 4 | 5, Record<StarterPos, readonly Pair[]>> = {
+  // Level 1 — A1 (ป.1–ป.4 / พื้นฐาน)
+  1: {
+    NOUN: [['water', 'น้ำ'], ['house', 'บ้าน'], ['friend', 'เพื่อน'], ['book', 'หนังสือ']],
+    VERB: [['run', 'วิ่ง'], ['eat', 'กิน'], ['sleep', 'นอนหลับ'], ['read', 'อ่าน']],
+    ADJECTIVE: [['happy', 'มีความสุข'], ['big', 'ใหญ่'], ['hot', 'ร้อน'], ['new', 'ใหม่']],
+    ADVERB: [['always', 'เสมอ'], ['often', 'บ่อย ๆ'], ['here', 'ที่นี่'], ['today', 'วันนี้']],
+  },
+  // Level 2 — A2 (ป.5–ม.ต้น)
+  2: {
+    NOUN: [['weekday', 'วันธรรมดา (จันทร์–ศุกร์)'], ['library', 'ห้องสมุด'], ['journey', 'การเดินทาง'], ['neighbor', 'เพื่อนบ้าน']],
+    VERB: [['borrow', 'ยืม'], ['explain', 'อธิบาย'], ['forget', 'ลืม'], ['arrive', 'มาถึง']],
+    ADJECTIVE: [['careful', 'ระมัดระวัง'], ['dangerous', 'อันตราย'], ['famous', 'มีชื่อเสียง'], ['polite', 'สุภาพ']],
+    ADVERB: [['sometimes', 'บางครั้ง'], ['quickly', 'อย่างรวดเร็ว'], ['usually', 'โดยปกติ'], ['early', 'ก่อนเวลา']],
+  },
+  // Level 3 — B1 (ม.ต้น–ม.ปลาย)
+  3: {
+    NOUN: [['opportunity', 'โอกาส'], ['experience', 'ประสบการณ์'], ['environment', 'สิ่งแวดล้อม'], ['advice', 'คำแนะนำ']],
+    VERB: [['achieve', 'ทำได้สำเร็จ'], ['improve', 'ปรับปรุงให้ดีขึ้น'], ['prepare', 'เตรียม'], ['refuse', 'ปฏิเสธ']],
+    ADJECTIVE: [['nervous', 'ประหม่า'], ['curious', 'อยากรู้อยากเห็น'], ['honest', 'ซื่อสัตย์'], ['available', 'พร้อมใช้งาน']],
+    ADVERB: [['actually', 'ที่จริงแล้ว'], ['probably', 'น่าจะ'], ['suddenly', 'ทันใดนั้น'], ['recently', 'เมื่อเร็ว ๆ นี้']],
+  },
+  // Level 4 — B2 (ม.ปลาย / สอบเข้า)
+  4: {
+    NOUN: [['benefit', 'ผลประโยชน์'], ['evidence', 'หลักฐาน'], ['consequence', 'ผลที่ตามมา'], ['strategy', 'กลยุทธ์']],
+    VERB: [['maintain', 'รักษาให้คงอยู่'], ['negotiate', 'เจรจาต่อรอง'], ['emphasize', 'เน้นย้ำ'], ['acquire', 'ได้มาครอบครอง']],
+    ADJECTIVE: [['accurate', 'แม่นยำ'], ['reluctant', 'ไม่เต็มใจ'], ['efficient', 'มีประสิทธิภาพ'], ['obvious', 'เห็นได้ชัด']],
+    ADVERB: [['merely', 'เพียงแค่'], ['nevertheless', 'อย่างไรก็ตาม'], ['gradually', 'ทีละน้อย'], ['considerably', 'อย่างมาก']],
+  },
+  // Level 5 — C1 (วิชาการ / ท้าทาย)
+  5: {
+    NOUN: [['dilemma', 'ทางเลือกที่ลำบากใจ'], ['hypothesis', 'สมมติฐาน'], ['integrity', 'ความซื่อตรง'], ['scrutiny', 'การตรวจสอบอย่างละเอียด']],
+    VERB: [['mitigate', 'บรรเทา'], ['undermine', 'บ่อนทำลาย'], ['advocate', 'สนับสนุนอย่างเปิดเผย'], ['deteriorate', 'เสื่อมโทรมลง']],
+    ADJECTIVE: [['ambiguous', 'กำกวม'], ['resilient', 'ฟื้นตัวได้เร็ว'], ['meticulous', 'พิถีพิถัน'], ['plausible', 'ฟังดูมีเหตุผล']],
+    ADVERB: [['inevitably', 'อย่างหลีกเลี่ยงไม่ได้'], ['predominantly', 'โดยส่วนใหญ่'], ['arguably', 'อาจกล่าวได้ว่า'], ['subsequently', 'ในเวลาต่อมา']],
+  },
+};
+
+/** id คงที่ `L<level>-<POS>-<wordEn>` (ยังไม่ใช่ id จาก server) */
+export const STARTER_VOCAB: readonly VocabItem[] = Object.entries(STARTER).flatMap(([level, byPos]) =>
+  Object.entries(byPos).flatMap(([pos, pairs]) =>
+    pairs.map(([wordEn, meaningTh]) => ({
+      id: `L${level}-${pos}-${wordEn}`,
+      wordEn,
+      meaningTh,
+      partOfSpeech: pos,
+      difficultyLevel: Number(level),
+    })),
+  ),
+);

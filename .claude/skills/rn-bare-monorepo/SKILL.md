@@ -14,6 +14,8 @@ description: ใช้เมื่อทำงานใน apps/mobile — init/
 
 ## Init (ทำครั้งเดียว ถ้ายังไม่มี `apps/mobile/package.json`)
 
+> ✅ ทำแล้ว 2026-12-17 ด้วย RN **0.89.1** (CLI 21.1.2) — ห้ามรันซ้ำ เก็บขั้นตอนไว้เป็นบันทึก
+
 `apps/mobile` มี `src/` อยู่แล้ว จึง init ในโฟลเดอร์ชั่วคราวแล้ว merge เข้ามาโดยไม่ทับไฟล์เดิม:
 
 ```bash
@@ -25,7 +27,7 @@ rsync -a --ignore-existing /tmp/vocab-battle-rn/ apps/mobile/
 จากนั้น:
 1. แก้ `apps/mobile/package.json` → `"name": "@vocab-battle/mobile"` และเพิ่ม `"@vocab-battle/game-core": "workspace:*"`
 2. merge `metro.config.monorepo.example.js` เข้า `metro.config.js`
-3. `pnpm install` ที่ root → `cd apps/mobile/ios && bundle install && bundle exec pod install`
+3. `pnpm install` ที่ root → `cd apps/mobile && bundle install && cd ios && bundle exec pod install` (Gemfile อยู่ที่ `apps/mobile`)
 4. ย้าย/แก้ `App.tsx` ให้ชี้เข้า `src/` (เช่น `src/App.tsx`)
 
 ## Metro + pnpm
@@ -54,4 +56,9 @@ rsync -a --ignore-existing /tmp/vocab-battle-rn/ apps/mobile/
 
 ## โครง src/
 
-`screens/` (หน้าจอ), `components/` (HP bar, damage number, hit label), `hooks/`, `services/` (api, socket, db), `store/` (game state ที่เรียก `game-core`), `assets/` (Rive `.riv`, SFX)
+`screens/` (หน้าจอ), `components/` (HP bar, damage number, hit label), `hooks/`, `services/` (api, socket, db, คลังคำ), `store/` (game state ที่เรียก `game-core`), `assets/` (Rive `.riv`, SFX)
+
+- `store/soloBattle/` = pure TS (deck, bot, session reducer, feedback mapping) เทสด้วย jest ได้โดยไม่ต้อง render — ห้ามคำนวณ damage/combo เอง ให้เรียก `submitAnswer` / `tick` ของ game-core เท่านั้น
+- hook ใน `hooks/` แค่ป้อนเวลา (`clock.ts`, monotonic) และ input เข้า reducer
+- jest: `react-native-safe-area-context` ต้อง mock ด้วย `react-native-safe-area-context/jest/mock` (ดู `__tests__/App.test.tsx`)
+- RN 0.89 ไม่มี `StyleSheet.absoluteFillObject` แล้ว

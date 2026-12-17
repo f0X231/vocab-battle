@@ -79,22 +79,24 @@ pnpm db:seed                           # ใส่คำศัพท์ตัว
 pnpm dev:server                        # http://localhost:4000/health
 ```
 
-### Init แอปมือถือ (ทำครั้งเดียว — ถ้ายังไม่มี `apps/mobile/package.json`)
+### แอปมือถือ (`apps/mobile`)
 
-`apps/mobile/src/` มีอยู่แล้ว จึง init ในโฟลเดอร์ชั่วคราวแล้ว merge เข้ามาโดยไม่ทับไฟล์เดิม:
+init แล้วด้วย React Native CLI **0.89.1** (New Architecture + Hermes, ไม่มี Expo) — **ห้าม init ซ้ำ** อัปเกรดใช้ React Native Upgrade Helper
+หน้าแรกคือ `BattleScreen` แบบ Solo vs Bot (คลังคำ 80 คำฝังในแอป ไม่ต้องเปิด server)
 
 ```bash
-npx @react-native-community/cli@latest init VocabBattle \
-  --directory /tmp/vocab-battle-rn --skip-install --skip-git-init
-rsync -a --ignore-existing /tmp/vocab-battle-rn/ apps/mobile/
-```
+pnpm install                                         # ที่ root
+pnpm --filter @vocab-battle/mobile typecheck
+pnpm --filter @vocab-battle/mobile test              # jest (logic ของ Solo vs Bot + render test)
+pnpm dev:mobile                                      # Metro
 
-จากนั้น:
-1. แก้ `apps/mobile/package.json`: `"name": "@vocab-battle/mobile"` และเพิ่ม dependency `"@vocab-battle/game-core": "workspace:*"`
-2. merge `apps/mobile/metro.config.monorepo.example.js` เข้า `apps/mobile/metro.config.js`
-3. `pnpm install` ที่ root
-4. iOS: `cd apps/mobile/ios && bundle install && bundle exec pod install`
-5. รัน: `pnpm dev:mobile` แล้ว `pnpm --filter @vocab-battle/mobile android` หรือ `ios`
+# iOS (macOS): ต้องมี CocoaPods — Gemfile อยู่ที่ apps/mobile (แนะนำ Ruby ≥ 3 จาก Homebrew/rbenv แทน system Ruby 2.6)
+cd apps/mobile && bundle install && cd ios && bundle exec pod install && cd ../../..
+pnpm --filter @vocab-battle/mobile ios
+
+# Android: ต้องมี JDK 17+ (JAVA_HOME) และ ANDROID_HOME=~/Library/Android/sdk (+ platform-tools ใน PATH)
+pnpm --filter @vocab-battle/mobile android
+```
 
 รายละเอียดเพิ่มเติม: `.claude/skills/rn-bare-monorepo/SKILL.md`
 

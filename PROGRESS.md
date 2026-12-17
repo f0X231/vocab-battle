@@ -1,6 +1,6 @@
 # PROGRESS
 
-- **Current Phase:** Phase 2 foundation เสร็จ (schema คิวอิสระ + Guest auth + module `auth`/`vocab`) → ถัดไป Phase 3 Mobile MVP
+- **Current Phase:** Phase 3 Mobile MVP เริ่มแล้ว — `apps/mobile` init (RN 0.89.1) + BattleScreen Solo vs Bot (ยังไม่ได้ build native / รันบน simulator)
 - **Last Updated:** 2026-12-17
 
 > อ่านไฟล์นี้ทุกครั้งที่เริ่ม session และอัปเดตตอนจบ (ดู skill `session-progress-sync`)
@@ -18,7 +18,7 @@
 - [x] `pnpm typecheck` ผ่าน (3/3 tasks)
 - [x] PostgreSQL (Podman) + migration แรก
 - [x] Initial git commit
-- [ ] Init `apps/mobile` ด้วย `@react-native-community/cli` (ดู README)
+- [x] Init `apps/mobile` ด้วย `@react-native-community/cli` 21.1.2 → RN 0.89.1 (ดู Phase 3)
 
 ## Phase 1 — `packages/game-core` ✅
 
@@ -48,13 +48,19 @@
 
 ## Phase 3 — Mobile MVP (`apps/mobile`, Bare RN CLI)
 
-- [ ] Init project + merge metro config + เชื่อม `game-core`
-- [ ] BattleScreen: HP bar, damage number, hit label (`1 HIT`/`2 HIT`/`BLOCK`), แอนิเมชันชาร์จระหว่าง pending hit
-- [ ] Solo vs Bot (bot ตอบด้วยความแม่นยำ/เวลาที่ปรับตาม difficulty)
+- [x] Init project (RN 0.89.1, New Arch + Hermes เปิดเป็นค่าเริ่มต้น, ไม่มี Expo) — init ในโฟลเดอร์ชั่วคราวแล้ว `rsync --ignore-existing` เข้ามา (`android/`, `ios/` เดิมว่าง)
+- [x] `@vocab-battle/mobile` + `@vocab-battle/game-core: workspace:*`, `metro.config.js` (watchFolders + nodeModulesPaths), scripts `typecheck`/`test`
+- [x] Metro bundle จริงผ่านทั้ง iOS และ Android (`react-native bundle --dev false`, ~1.8 MB, มี game-core อยู่ใน bundle)
+- [x] BattleScreen (logic + UI): HP bar, ตัวเลขดาเมจเด้ง, ป้าย `1 HIT`/`2 HIT COMBO`/`BLOCK`/`MISS`, แถบนับถอยหลัง Pending Hit Window, ตัวจับเวลา, หน้าสรุปผล + Play Again — **ยังไม่ได้รันบนเครื่อง/simulator**
+- [x] Solo vs Bot: bot 3 ระดับ (EASY/NORMAL/HARD — ความแม่นยำลดตาม level คำ, คิด 1.8–4.2s, มีโอกาส "สวน" ให้เกิด BLOCK) ผ่าน `submitAnswer`/`tick` ของ game-core
+- [x] คลังคำ starter 80 คำฝังในแอป (สำเนาจาก seed) + interface `VocabSource` เตรียมต่อ `GET /api/vocab/pack`
+- [x] jest 18 tests (deck, bot, flow 1 HIT/2 HIT/BLOCK/WRONG/KO/TIME_UP, deterministic replay, feedback mapping, render App)
+- [ ] Build native + รันบน iOS Simulator / Android emulator (ติด toolchain — ดู Blockers)
+- [ ] เชื่อม `POST /api/auth/guest` + `GET /api/vocab/pack` → OP-SQLite cache
 - [ ] Local Split-screen 2 ผู้เล่น
 - [ ] คลังคำ offline ด้วย OP-SQLite + settings ด้วย MMKV
-- [ ] Animation (Reanimated) + Rive character
-- [ ] SFX + Haptics
+- [ ] Animation (Reanimated) + Rive character (ตอนนี้เป็น placeholder emoji + `FighterAnim` state)
+- [ ] SFX + Haptics (มี `FeedbackSink` / cues ไว้แล้ว ยังเป็น no-op)
 
 ## Phase 4 — Online PvP
 
@@ -72,11 +78,14 @@
 
 ## Blockers / Open Decisions
 
-- **iOS build:** ต้องใช้ macOS + Xcode — ยืนยันเครื่องที่ใช้ build/test iOS
+- **iOS build (เครื่องนี้):** มี Xcode 27.3 + iPhone simulators แต่ **ไม่มี CocoaPods** และ Ruby เป็น system 2.6.10 (bundler 1.17) → ยังไม่ได้ `pod install` / build — แนะนำติดตั้ง Ruby ใหม่ (Homebrew/rbenv) แล้ว `cd apps/mobile && bundle install && cd ios && bundle exec pod install`
+- **Android build (เครื่องนี้):** **ไม่มี Java** ใน PATH (Android Studio มี JBR = OpenJDK 25 ใน `/Applications/Android Studio.app/Contents/jbr/Contents/Home`), `ANDROID_HOME` ไม่ได้ตั้ง (SDK อยู่ที่ `~/Library/Android/sdk`), ไม่มี `adb` ใน PATH; template ต้องการ compileSdk/build-tools **37** + NDK 28.2 แต่ SDK มีถึง 36.1 และยังไม่มี NDK (Gradle อาจดาวน์โหลดเองถ้ายอมรับ license แล้ว)
+- **`apps/mobile` ใช้ TypeScript 6.0.3** (ตาม template RN 0.89) ขณะที่ส่วนอื่นใช้ 5.x — typecheck ผ่านทั้งคู่ (pnpm แยก version ให้)
+- **คลังคำ starter ใน mobile ซ้ำกับ `apps/server/prisma/seed.ts`** — ชั่วคราวจนกว่าจะโหลดจาก `GET /api/vocab/pack`
+- **Balance (simulation 200 แมตช์/ระดับ, ผู้เล่นจำลองถูก 80% คิด 1.5–3.5s):** จบด้วย KO เกือบทั้งหมด, median 32–40s จาก 90s — ยังไม่แก้ (รอ playtest จริงก่อนแก้ GAME_DESIGN)
 - **UI asset / Rive:** ทำ asset เอง, จ้าง, หรือใช้ placeholder ก่อน
 - **แหล่งคลังคำศัพท์ชุดใหญ่** (หลักพันคำ) และ license ของข้อมูล — ตอนนี้มี 80 คำที่เขียนเอง
 - **`prisma migrate dev` ไม่รันใน shell ที่ไม่ใช่ TTY** เมื่อมี data-loss warning → migration #2 สร้างด้วย `prisma migrate diff` แล้ว apply ด้วย `prisma migrate deploy` (ตรวจ drift = 0 แล้ว); ถ้ารันเองใน terminal ปกติใช้ `pnpm db:migrate` ได้
-- **`apps/server/.env` ยังใช้ `JWT_SECRET` เป็นค่า placeholder** จาก `.env.example` — dev แค่เตือน แต่ production จะไม่บูต (ต้อง ≥ 32 ตัวและไม่ใช่ placeholder)
 - **Prisma 7:** `package.json#prisma` (seed config) deprecated ใน Prisma 7 — ย้ายไป `prisma.config.ts` เมื่ออัปเกรด (ADR-007 ล็อก Prisma 6 ไว้ก่อน)
 - **ตัวเลขสมดุลเกม + กติกาย่อย §3.5** (ATTACK_IN_PROGRESS, buzzer-beater, ms เดียวกัน) — ยืนยันตอน playtest
 - **Latency ใน PvP:** BLOCK window 600ms วัดจาก server clock — ประเมินหลัง playtest
@@ -93,6 +102,8 @@
 
 5. **2026-12-17** — Phase 2 foundation: root `db:up`/`db:down` → `podman compose` (+ README, CLAUDE.md, คอมเมนต์ใน compose) · game-core เพิ่มเทส defender WRONG ภายใน window ไม่ยกเลิก pending hit → `tick` +600ms = HIT (**76/76 ผ่าน**, ไม่ต้องแก้ `match.ts`) · ตรวจ DB ก่อนแก้: User 0, Match 0, MatchRound 0, Vocabulary 80 → migration `20261217094353_guest_auth_and_match_answer` (สร้างด้วย `migrate diff` + `migrate deploy`, drift 0) · deps ใหม่ใน server: `@fastify/jwt` 10, `fastify-plugin` 6, `zod` 4 · เพิ่ม `src/plugins/{prisma,error-handler}.ts`, `src/lib/http-error.ts`, `src/modules/auth/*`, `src/modules/vocab/*`, env validation ด้วย Zod · `pnpm typecheck` 3/3, `pnpm test` (game-core 76 + server 25), `server build` ผ่าน · HTTP smoke test 18 ข้อกับ `dist/server.js` + Postgres (Podman) ผ่านทั้งหมด, ปิด server และลบ guest user ทดสอบ 2 แถวแล้ว (User 0, Vocabulary 80) · อัปเดต `docs/API_SOCKET_EVENTS.md` (REST auth/vocab + error format), ARCHITECTURE, ADR-008 consequences, skill `monolith-module`
 
+6. **2026-12-17** — Phase 3 เริ่ม: ตรวจ toolchain (Node 24.15, Xcode 27.3 + simulators, ไม่มี CocoaPods, Ruby 2.6.10, ไม่มี Java/ANDROID_HOME/adb) · init RN **0.89.1** ใน scratchpad (`--skip-install --skip-git-init --install-pods false`) แล้ว `rsync --ignore-existing` เข้า `apps/mobile` (ไม่มีไฟล์เดิมถูกทับ; `android/`/`ios/` เดิมว่าง; ไม่มี Expo) · package `@vocab-battle/mobile` + game-core workspace dep, ตัด `@react-native/new-app-screen`, merge metro config, tsconfig เพิ่ม `noUncheckedIndexedAccess` · เขียน `src/store/soloBattle/` (questionDeck, bot, soloBattle reducer, feedback), `src/hooks/` (useSoloBattle loop 50ms, useBattleFeedback, clock), `src/components/` (HpBar, FighterHud, Fighter, DamagePopup, ChoiceGrid, BlockWindowBar, MatchTimer, ResultOverlay), `src/screens/BattleScreen.tsx`, starter vocab 80 คำ · `pnpm typecheck` 4/4, `pnpm test` (game-core 76, mobile 18, server 25), eslint 0 problems, Metro bundle iOS+Android ผ่าน · **ยังไม่ได้ build native / รันบน simulator** (ติด CocoaPods และ Java)
+
 ## Next Recommended Task
 
-Phase 3: Init `apps/mobile` (Bare RN CLI) และเริ่มหน้า BattleScreen แบบ Solo vs Bot เชื่อมกับ `packages/game-core` — ใช้ skill `rn-bare-monorepo` (คำสั่ง init อยู่ใน README) และ `game-core-rules`; คลังคำโหลดจาก `GET /api/vocab/pack` ลง OP-SQLite ได้ภายหลัง
+ติดตั้ง toolchain แล้วรัน Solo vs Bot บน iOS Simulator (CocoaPods ผ่าน Ruby ใหม่ → `pod install` → `pnpm --filter @vocab-battle/mobile ios`) และ/หรือ Android emulator (JDK 17+ + `ANDROID_HOME`) เพื่อ playtest จริง — จากนั้นเชื่อม `POST /api/auth/guest` + `GET /api/vocab/pack` (cache ลง OP-SQLite หลังตรวจ New Architecture) แทนคลังคำ starter
