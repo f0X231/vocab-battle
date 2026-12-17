@@ -1,41 +1,42 @@
-import type { HitLabel, PlayerAnswer } from './types';
+import {
+  BASE_DAMAGE,
+  BLOCK_DAMAGE_MULTIPLIER,
+  BLOCK_WINDOW_MS,
+  COMBO_DAMAGE_STEP,
+  DIFFICULTY_DAMAGE_STEP,
+  MAX_COMBO_BONUS_STACK,
+  MIN_DIFFICULTY,
+} from './constants';
+import { clampDifficulty } from './difficulty';
 
 /**
- * คำนวณ combo ถัดไป
- * - ตอบถูก => combo + 1
- * - ตอบผิด => รีเซ็ตเป็น 0
+ * ดาเมจของการโจมตีที่ไม่ติด block — GAME_DESIGN.md §3.1
+ * @param comboCount comboCount หลังบวก +1 แล้ว (>= 1)
+ * @param questionLevel ระดับของคำที่เพิ่งตอบถูก
  */
-export function nextCombo(currentCombo: number, correct: boolean): number {
-  // TODO(phase-1): implement + unit test
-  void currentCombo;
-  void correct;
-  throw new Error('TODO: nextCombo not implemented');
+export function calculateDamage(comboCount: number, questionLevel: number): number {
+  if (!Number.isInteger(comboCount) || comboCount < 1) {
+    throw new RangeError(`comboCount must be an integer >= 1, got ${comboCount}`);
+  }
+  const comboBonus = (Math.min(comboCount, MAX_COMBO_BONUS_STACK) - 1) * COMBO_DAMAGE_STEP;
+  const levelBonus = (clampDifficulty(questionLevel) - MIN_DIFFICULTY) * DIFFICULTY_DAMAGE_STEP;
+  return BASE_DAMAGE + comboBonus + levelBonus;
 }
 
-/**
- * ดาเมจจาก combo ปัจจุบัน (combo >= 1)
- * ตัวอย่างเป้าหมาย: combo 1 => 160, combo 2 => 220 (ดู BASE_DAMAGE, COMBO_DAMAGE_STEP)
- */
-export function calculateDamage(combo: number): number {
-  // TODO(phase-1): BASE_DAMAGE + (min(combo, MAX_COMBO_FOR_DAMAGE) - 1) * COMBO_DAMAGE_STEP
-  void combo;
-  throw new Error('TODO: calculateDamage not implemented');
+/** ดาเมจเมื่อเกิด BLOCK — GAME_DESIGN.md §3.3 */
+export function calculateBlockDamage(rawDamage: number, multiplier: number = BLOCK_DAMAGE_MULTIPLIER): number {
+  return Math.round(rawDamage * multiplier);
 }
 
-/** แปลง combo เป็นป้ายที่แสดงบน UI เช่น 2 => "2 HIT" */
-export function toHitLabel(combo: number): HitLabel {
-  // TODO(phase-1): combo <= 0 => 'MISS'
-  void combo;
-  throw new Error('TODO: toHitLabel not implemented');
+/** แปลง combo เป็นป้ายบน UI เช่น 2 => "2 HIT" */
+export function toHitLabel(comboCount: number): `${number} HIT` {
+  if (!Number.isInteger(comboCount) || comboCount < 1) {
+    throw new RangeError(`comboCount must be an integer >= 1, got ${comboCount}`);
+  }
+  return `${comboCount} HIT`;
 }
 
-/**
- * true เมื่อทั้งสองฝั่งตอบถูก และเวลาห่างกันไม่เกิน windowMs (=> BLOCK)
- */
-export function isBlock(a: PlayerAnswer, b: PlayerAnswer, windowMs: number): boolean {
-  // TODO(phase-1): a.correct && b.correct && |a.answeredAtMs - b.answeredAtMs| <= windowMs
-  void a;
-  void b;
-  void windowMs;
-  throw new Error('TODO: isBlock not implemented');
+/** true เมื่อเวลาตอบถูกของสองฝั่งห่างกันไม่เกิน windowMs (รวมขอบ) */
+export function isBlock(tA: number, tB: number, windowMs: number = BLOCK_WINDOW_MS): boolean {
+  return Math.abs(tA - tB) <= windowMs;
 }

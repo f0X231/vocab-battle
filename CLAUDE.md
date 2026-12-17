@@ -19,6 +19,7 @@ Monorepo + Monolith — **Mobile ก่อน, Web ทีหลัง**
 หลักสถาปัตยกรรม:
 - **PvP: Server เป็น Source of Truth** — client ส่งแค่ "คำตอบ" server คำนวณ HP/damage/combo/block ด้วย `game-core` แล้ว broadcast
 - กติกาเกม (combo, damage, block window, difficulty) อยู่ที่ `packages/game-core` ที่เดียว ห้ามเขียนซ้ำในแอป
+- **ตัวเลขและสูตรเกมยึด `docs/GAME_DESIGN.md`** — ปรับสมดุลต้องแก้เอกสารนั้นก่อน แล้วค่อยแก้โค้ด + unit test
 - Mobile: คลังคำศัพท์ offline = `@op-engineering/op-sqlite`, settings/flags เล็กๆ = `react-native-mmkv`
 
 ## Folder map (โค้ดใหม่วางที่ไหน)
@@ -31,7 +32,7 @@ apps/server/src/modules/<name>/                                    # 1 โฟล
 apps/server/src/config/                                            # env, config กลาง
 apps/server/prisma/                                                # schema.prisma, migrations, seed.ts
 packages/game-core/src/                                            # กติกาเกม pure TS + unit tests
-docs/                                                              # ARCHITECTURE, API_SOCKET_EVENTS, DECISIONS (ADR)
+docs/                                                              # GAME_DESIGN (balance spec), ARCHITECTURE, API_SOCKET_EVENTS, DECISIONS (ADR)
 .claude/skills/                                                    # skill เฉพาะโปรเจกต์
 ```
 
@@ -57,7 +58,7 @@ docker compose --profile app up -d --build   # รัน server ใน container
 2. แก้เฉพาะไฟล์ในขอบเขตงาน ห้ามรื้อ/ย้าย/rename โฟลเดอร์ที่ไม่ได้ขอ
 3. ตรวจก่อนสร้าง: ห้ามเขียนทับไฟล์ที่มีเนื้อหาอยู่แล้วโดยไม่อ่านก่อน
 4. ก่อนเพิ่มแพ็กเกจ React Native: ตรวจว่ารองรับ **New Architecture** (Fabric/TurboModules) และเวอร์ชัน RN ปัจจุบัน; หลีกเลี่ยงการแก้ `android/`/`ios/` ถ้าไม่จำเป็น — ถ้าต้องแก้ ให้บอกผู้ใช้ว่าแก้อะไรและทำไม
-5. เปลี่ยนกติกาเกม → แก้ที่ `packages/game-core` + เพิ่ม/แก้ unit test ทุกครั้ง
+5. เปลี่ยนกติกาเกม → แก้ `docs/GAME_DESIGN.md` ก่อน → แก้ `packages/game-core` + unit test ทุกครั้ง
 6. เปลี่ยน Socket event / REST endpoint → อัปเดต `docs/API_SOCKET_EVENTS.md` ใน commit เดียวกัน
 7. เปลี่ยน `schema.prisma` → สร้าง migration ด้วย `pnpm db:migrate` ห้ามแก้ไฟล์ migration เก่า
 8. จบ milestone: อัปเดต `PROGRESS.md` และบันทึกการตัดสินใจสำคัญเป็น ADR ใน `docs/DECISIONS.md` (ดู skill `session-progress-sync`)

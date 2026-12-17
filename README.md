@@ -5,12 +5,14 @@
 
 ## กติกาหลัก
 
-- ผู้เล่น 2 ฝั่งเห็นคำศัพท์ภาษาอังกฤษเดียวกัน แล้วเลือกความหมายภาษาไทยที่ถูกต้อง
+- ผู้เล่นแต่ละฝั่งมีคิวคำศัพท์ภาษาอังกฤษของตัวเอง เลือกความหมายภาษาไทยจาก 4 ตัวเลือก (Grid 2×2)
 - แต่ละฝั่งมี **หลอดเลือด (HP)** — ตอบถูกก่อน = โจมตีอีกฝั่ง แสดงเลขดาเมจ เช่น `-160`, `-220`
 - **Combo:** ตอบถูกต่อเนื่อง → `1 HIT`, `2 HIT`, … ดาเมจแรงขึ้นเรื่อยๆ
 - **BLOCK:** ถ้าทั้งสองฝั่งตอบถูกในเวลาไล่เลี่ยกัน (ภายใน block window) → ไม่มีใครโดนดาเมจ
-- **Dynamic Difficulty:** ตอบถูก → คำศัพท์ยากขึ้น, ตอบผิด → รีเซ็ต Combo และผ่อนความยากลง
-- HP ฝั่งไหนหมดก่อน = แพ้
+- **Dynamic Difficulty:** ตอบถูกต่อเนื่อง → คำศัพท์ยากขึ้น (A1–C1), ตอบผิด → รีเซ็ต Combo, ผ่อนความยากลง และล็อกปุ่มชั่วครู่
+- HP ฝั่งไหนหมดก่อน = แพ้ (KO) หรือหมดเวลา 90 วินาทีแล้วตัดสินจาก HP ที่เหลือ
+
+ตัวเลขและสูตรทั้งหมดอยู่ใน [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md)
 
 โหมดที่วางแผนไว้: Solo vs Bot, Local Split-screen, Online PvP (realtime)
 
@@ -110,6 +112,7 @@ docker compose --profile app up -d --build   # รัน server ใน container
 
 - [CLAUDE.md](CLAUDE.md) — กฎและบริบทสำหรับ Claude Code / Vibe Coding
 - [PROGRESS.md](PROGRESS.md) — สถานะงานและ Next Task
+- [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md) — Game Design & Balance Spec (ตัวเลข/สูตรเกม)
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — สถาปัตยกรรมระบบ
 - [docs/API_SOCKET_EVENTS.md](docs/API_SOCKET_EVENTS.md) — REST + Socket.io contract
 - [docs/DECISIONS.md](docs/DECISIONS.md) — Architecture Decision Records

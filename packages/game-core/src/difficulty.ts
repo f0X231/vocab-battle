@@ -1,4 +1,4 @@
-import { MAX_DIFFICULTY, MIN_DIFFICULTY } from './constants';
+import { DIFFICULTY_STEP_CORRECT, MAX_DIFFICULTY, MIN_DIFFICULTY } from './constants';
 import type { DifficultyLevel } from './types';
 
 /** บังคับค่าให้อยู่ในช่วง MIN_DIFFICULTY..MAX_DIFFICULTY */
@@ -7,13 +7,16 @@ export function clampDifficulty(level: number): DifficultyLevel {
 }
 
 /**
- * Dynamic difficulty
- * - ตอบถูก => เพิ่มความยาก
- * - ตอบผิด => ผ่อนความยากลง
+ * ระดับถัดไปหลังตอบถูก (unblocked) — GAME_DESIGN.md §3.2
+ * @param comboCountAfter comboCount หลังบวก +1 แล้ว
  */
-export function nextDifficulty(current: DifficultyLevel, correct: boolean): DifficultyLevel {
-  // TODO(phase-1): ตัดสินใจ step (+1/-1 หรือขึ้นกับ combo) แล้ว clampDifficulty + unit test
-  void current;
-  void correct;
-  throw new Error('TODO: nextDifficulty not implemented');
+export function levelAfterCorrect(currentLevel: DifficultyLevel, comboCountAfter: number): DifficultyLevel {
+  return comboCountAfter > 0 && comboCountAfter % DIFFICULTY_STEP_CORRECT === 0
+    ? clampDifficulty(currentLevel + 1)
+    : clampDifficulty(currentLevel);
+}
+
+/** ระดับถัดไปหลังตอบผิด — ลด 1 ระดับ */
+export function levelAfterWrong(currentLevel: DifficultyLevel): DifficultyLevel {
+  return clampDifficulty(currentLevel - 1);
 }

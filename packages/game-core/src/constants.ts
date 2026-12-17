@@ -1,23 +1,37 @@
 /**
- * Tunable battle constants. ทุกค่าเป็น single source of truth
- * ที่ mobile / web / server ต้องใช้ร่วมกัน — ห้ามประกาศซ้ำในแอป
+ * Balance constants — ต้องตรงกับ docs/GAME_DESIGN.md §2 ทุกค่า
+ * ปรับสมดุล: แก้ GAME_DESIGN.md ก่อน แล้วค่อยแก้ไฟล์นี้ + unit test
  */
 
-/** HP เริ่มต้นของผู้เล่นแต่ละฝั่ง */
-export const MAX_HP = 1000;
+/** เลือดเริ่มต้นของแต่ละฝั่ง */
+export const MAX_HP = 1200;
+/** เวลาต่อแมตช์ (วินาที) */
+export const MATCH_DURATION_SEC = 90;
+/** จำนวนตัวเลือกต่อข้อ (Grid 2×2) */
+export const CHOICES_COUNT = 4;
 
-/** ถ้าทั้งสองฝั่งตอบถูกห่างกันไม่เกินค่านี้ (ms) => ผลเป็น BLOCK */
-export const BLOCK_WINDOW_MS = 300;
-
-/** ระดับความยากคำศัพท์ (1 = ง่ายสุด) */
+/** ระดับความยากต่ำสุด (A1) */
 export const MIN_DIFFICULTY = 1;
+/** ระดับความยากสูงสุด (C1) */
 export const MAX_DIFFICULTY = 5;
+/** ตอบถูกติดกันทุกกี่ข้อจึงขยับขึ้น 1 ระดับ */
+export const DIFFICULTY_STEP_CORRECT = 2;
 
-/** ดาเมจของ hit แรก (combo = 1) => "-160" */
+/** ดาเมจพื้นฐานเมื่อตอบถูกครั้งแรก */
 export const BASE_DAMAGE = 160;
-
-/** ดาเมจที่เพิ่มต่อ combo step => combo 2 = "-220" */
+/** ดาเมจเพิ่มต่อขั้น Combo */
 export const COMBO_DAMAGE_STEP = 60;
+/** เพดานขั้น Combo ที่นำมาคิดโบนัสดาเมจ (+240 สูงสุด) */
+export const MAX_COMBO_BONUS_STACK = 5;
+/** โบนัสดาเมจต่อระดับความยากของคำที่ตอบถูก */
+export const DIFFICULTY_DAMAGE_STEP = 20;
 
-/** เพดาน combo ที่ใช้คิดดาเมจ (กันดาเมจพุ่งไม่จำกัด) */
-export const MAX_COMBO_FOR_DAMAGE = 5;
+/** ช่วงเวลาปะทะที่นับเป็น BLOCK (ms) */
+export const BLOCK_WINDOW_MS = 600;
+/** ตัวคูณดาเมจเมื่อเกิด BLOCK (0 = กันหมด, 0.25 = chip damage) */
+export const BLOCK_DAMAGE_MULTIPLIER = 0;
+
+/** เวลาล็อกปุ่มเมื่อตอบผิด (ms) */
+export const WRONG_LOCKOUT_MS = 1200;
+/** เวลาแอนิเมชันชะงักเมื่อโดนโจมตี (ms) — ใช้ควบคุม UI เท่านั้น */
+export const HIT_STUN_MS = 400;
