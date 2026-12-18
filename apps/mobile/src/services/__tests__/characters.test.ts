@@ -4,6 +4,7 @@ import {
   CHARACTER_IDS,
   CHARACTER_POSES,
   DEFAULT_CHARACTER_ID,
+  floatHeightFor,
   SELECTED_CHARACTER_KEY,
   fighterOutcome,
   getCharacterById,
@@ -20,18 +21,18 @@ import { createMemoryStore } from '../storage/keyValueStore';
 import { feedbackForEvent } from '../../store/soloBattle';
 
 const EXPECTED_NAMES: [string, string, string][] = [
-  ['char-01', 'Phra Aphai Mani', 'พระอภัยมณี'],
-  ['char-02', 'Khun Phaen', 'ขุนแผน'],
-  ['char-03', 'Krai Thong', 'ไกรทอง'],
-  ['char-04', 'Sang Thong (Ngo Pa)', 'สังข์ทอง (เงาะป่า)'],
-  ['char-05', 'Hanuman', 'หนุมาน'],
-  ['char-06', 'Kuman Thong', 'กุมารทอง'],
-  ['char-07', 'Kinnari', 'กินรี'],
-  ['char-08', 'Phi Krahang', 'ผีกระหัง'],
-  ['char-09', 'Thotsakan', 'ทศกัณฐ์'],
-  ['char-10', 'Chalawan', 'ชาละวัน'],
-  ['char-11', 'Yak Wat Chaeng', 'ยักษ์วัดแจ้ง'],
-  ['char-12', 'Erawan', 'เอราวัณ'],
+  ['char-01', 'Kinnari', 'กินรี'],
+  ['char-02', 'Thotsakan', 'ทศกัณฐ์'],
+  ['char-03', 'Phi Krahang', 'ผีกระหัง'],
+  ['char-04', 'Chalawan', 'ชาละวัน'],
+  ['char-05', 'Yak Wat Chaeng', 'ยักษ์วัดแจ้ง'],
+  ['char-06', 'Erawan', 'เอราวัณ'],
+  ['char-07', 'Krasue', 'กระสือ'],
+  ['char-08', 'Mermaid', 'นางเงือก'],
+  ['char-09', 'Phi Pret', 'เปรต'],
+  ['char-10', 'Phi Pop', 'ผีปอบ'],
+  ['char-11', 'Mae Nak', 'แม่นาค'],
+  ['char-12', 'Phaya Nak', 'พญานาค'],
 ];
 
 describe('character catalog', () => {
@@ -55,7 +56,7 @@ describe('character catalog', () => {
   });
 
   it('getCharacterById: known id, unknown id / null → char-01', () => {
-    expect(getCharacterById('char-09').nameTh).toBe('ทศกัณฐ์');
+    expect(getCharacterById('char-09').nameTh).toBe('เปรต');
     expect(getCharacterById('char-99').id).toBe('char-01');
     expect(getCharacterById('').id).toBe('char-01');
     expect(getCharacterById(null).id).toBe(DEFAULT_CHARACTER_ID);
@@ -76,6 +77,21 @@ describe('character catalog', () => {
     }
     // ไม่ระบุตัวผู้เล่น → สุ่มจากทุกตัว
     expect(CHARACTER_IDS).toContain(pickRandomOpponent(null, () => 0.5));
+  });
+
+  it('names fit the HUD (≤ 12 Thai chars incl. marks)', () => {
+    for (const c of CHARACTERS) expect(c.nameTh.length).toBeLessThanOrEqual(12);
+  });
+
+  it('only Krasue floats; its lose pose lies on the ground', () => {
+    const krasue = getCharacterById('char-07');
+    for (const p of ['idle', 'attack', 'combo', 'hurt', 'win'] as const) expect(floatHeightFor(krasue, p)).toBeGreaterThan(0);
+    expect(floatHeightFor(krasue, 'lose')).toBe(0);
+    for (const c of CHARACTERS.filter((x) => x.id !== 'char-07')) {
+      expect(c.floating).toBeUndefined();
+      for (const p of CHARACTER_POSES) expect(floatHeightFor(c, p)).toBe(0);
+    }
+    expect(floatHeightFor({ floating: { height: -1 } }, 'idle')).toBe(0);
   });
 
   it('p2 sprite is flipped so both fighters face each other', () => {

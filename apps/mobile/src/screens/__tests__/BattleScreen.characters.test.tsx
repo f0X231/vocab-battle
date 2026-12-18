@@ -25,19 +25,19 @@ describe('BattleScreen characters', () => {
     await ReactTestRenderer.act(() => {
       r = ReactTestRenderer.create(screen('char-02', rng));
     });
-    expect(spriteSource(r, 'p1')).toBe('p1 Khun Phaen idle');
-    expect(spriteSource(r, 'p2')).toBe('p2 Phra Aphai Mani idle');
+    expect(spriteSource(r, 'p1')).toBe('p1 Thotsakan idle');
+    expect(spriteSource(r, 'p2')).toBe('p2 Kinnari idle');
     const json = JSON.stringify(r.toJSON());
-    expect(json).toContain('ขุนแผน'); // ชื่อตัวละคร YOU ใน HUD
-    expect(json).toContain('พระอภัยมณี');
+    expect(json).toContain('ทศกัณฐ์'); // ชื่อตัวละคร YOU ใน HUD
+    expect(json).toContain('กินรี');
     expect(json).toContain(' · NORMAL'); // ระดับความยากต่อท้ายชื่อ Bot
 
     // ผู้เล่นเปลี่ยนเป็นตัวเดียวกับ bot (char-01) → bot ต้องสุ่มใหม่ทันที
     await ReactTestRenderer.act(() => {
       r.update(screen('char-01', rng));
     });
-    expect(spriteSource(r, 'p1')).toBe('p1 Phra Aphai Mani idle');
-    expect(spriteSource(r, 'p2')).toBe('p2 Khun Phaen idle');
+    expect(spriteSource(r, 'p1')).toBe('p1 Kinnari idle');
+    expect(spriteSource(r, 'p2')).toBe('p2 Thotsakan idle');
     await ReactTestRenderer.act(() => r.unmount());
   });
 

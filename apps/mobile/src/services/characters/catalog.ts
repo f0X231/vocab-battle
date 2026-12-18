@@ -32,24 +32,34 @@ export interface CharacterDefinition {
   sprites: Record<CharacterPose, ImageSourcePropType>;
   /** ช่องว่างโปร่งใสใต้ตัวละครต่อท่า (สัดส่วน 0–1 ของความสูงภาพ) */
   bottomPad: Record<CharacterPose, number>;
+  /** ตัวละครที่ลอยเหนือพื้น (เช่น กระสือ) — ไม่ระบุ = ยืนบนพื้น */
+  floating?: CharacterFloating;
 }
 
-type CharacterInfo = Pick<CharacterDefinition, 'nameEn' | 'nameTh' | 'facing'>;
+export interface CharacterFloating {
+  /** ความสูงที่ลอยจากพื้น (สัดส่วนของขนาดกรอบภาพ) */
+  height: number;
+  /** ท่าที่แตะพื้นตามภาพ (เช่น lose = นอนกับพื้น) */
+  groundedPoses?: readonly CharacterPose[];
+}
 
-// ทุกตัวในชุดแรกหันขวาในภาพต้นฉบับ (ตรวจจากท่า attack/combo ที่ยื่นอาวุธ/พลังไปทางขวา)
+type CharacterInfo = Pick<CharacterDefinition, 'nameEn' | 'nameTh' | 'facing' | 'floating'>;
+
+// ชื่อยึดตามภาพจริง (ตรวจทุกท่า 2026-12-18) · ทุกตัวในชุดแรกหันขวาในภาพต้นฉบับ
 const CHARACTER_INFO: Record<CharacterId, CharacterInfo> = {
-  'char-01': { nameEn: 'Phra Aphai Mani', nameTh: 'พระอภัยมณี' },
-  'char-02': { nameEn: 'Khun Phaen', nameTh: 'ขุนแผน' },
-  'char-03': { nameEn: 'Krai Thong', nameTh: 'ไกรทอง' },
-  'char-04': { nameEn: 'Sang Thong (Ngo Pa)', nameTh: 'สังข์ทอง (เงาะป่า)' },
-  'char-05': { nameEn: 'Hanuman', nameTh: 'หนุมาน' },
-  'char-06': { nameEn: 'Kuman Thong', nameTh: 'กุมารทอง' },
-  'char-07': { nameEn: 'Kinnari', nameTh: 'กินรี' },
-  'char-08': { nameEn: 'Phi Krahang', nameTh: 'ผีกระหัง' },
-  'char-09': { nameEn: 'Thotsakan', nameTh: 'ทศกัณฐ์' },
-  'char-10': { nameEn: 'Chalawan', nameTh: 'ชาละวัน' },
-  'char-11': { nameEn: 'Yak Wat Chaeng', nameTh: 'ยักษ์วัดแจ้ง' },
-  'char-12': { nameEn: 'Erawan', nameTh: 'เอราวัณ' },
+  'char-01': { nameEn: 'Kinnari', nameTh: 'กินรี' },
+  'char-02': { nameEn: 'Thotsakan', nameTh: 'ทศกัณฐ์' },
+  'char-03': { nameEn: 'Phi Krahang', nameTh: 'ผีกระหัง' },
+  'char-04': { nameEn: 'Chalawan', nameTh: 'ชาละวัน' },
+  'char-05': { nameEn: 'Yak Wat Chaeng', nameTh: 'ยักษ์วัดแจ้ง' },
+  'char-06': { nameEn: 'Erawan', nameTh: 'เอราวัณ' },
+  // หัวลอย — ลอยทุกท่า ยกเว้น lose (ภาพนอนกับพื้น)
+  'char-07': { nameEn: 'Krasue', nameTh: 'กระสือ', floating: { height: 0.14, groundedPoses: ['lose'] } },
+  'char-08': { nameEn: 'Mermaid', nameTh: 'นางเงือก' },
+  'char-09': { nameEn: 'Phi Pret', nameTh: 'เปรต' },
+  'char-10': { nameEn: 'Phi Pop', nameTh: 'ผีปอบ' },
+  'char-11': { nameEn: 'Mae Nak', nameTh: 'แม่นาค' },
+  'char-12': { nameEn: 'Phaya Nak', nameTh: 'พญานาค' },
 };
 
 export const CHARACTER_IDS: readonly CharacterId[] = SPRITE_CHARACTER_IDS;
@@ -88,4 +98,11 @@ export function pickRandomOpponent(excludeId: CharacterId | null | undefined, rn
 export function shouldFlipSprite(side: 'p1' | 'p2', facing: CharacterFacing = 'right'): boolean {
   const want: CharacterFacing = side === 'p1' ? 'right' : 'left';
   return want !== facing;
+}
+
+/** ระยะลอยจากพื้นของท่านี้ (สัดส่วนของกรอบภาพ) — 0 = แตะพื้น */
+export function floatHeightFor(character: Pick<CharacterDefinition, 'floating'>, pose: CharacterPose): number {
+  const f = character.floating;
+  if (!f || f.groundedPoses?.includes(pose)) return 0;
+  return Math.max(0, f.height);
 }

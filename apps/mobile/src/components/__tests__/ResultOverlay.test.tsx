@@ -73,8 +73,8 @@ describe('ResultOverlay', () => {
     const json = JSON.stringify(r.toJSON());
     expect(json.match(/"accessibilityRole":"radio"/g)).toHaveLength(3);
     expect(json.match(/"accessibilityRole":"button"/g)).toHaveLength(2);
-    expect(json).toContain('ขุนแผน');
     expect(json).toContain('ทศกัณฐ์');
+    expect(json).toContain('เปรต');
     expect(json).toContain('Bot · HARD');
     const sources = r.root.findAllByType(Image).map((i) => i.props.source);
     expect(sources).toEqual([me.sprites.win, bot.sprites.lose]);

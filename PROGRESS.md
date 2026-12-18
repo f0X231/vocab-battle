@@ -63,7 +63,7 @@
 - [ ] คลังคำ offline ด้วย OP-SQLite + settings ด้วย MMKV
 - [x] โครง Rive: `components/fighter/` (`FighterAvatar` รับ `side` + `animState`, `CharacterStage`, `riveContract.ts` = artboard/state machine/input) — placeholder emoji + Animated (native driver)
 - [x] ตัวละคร sprite PNG 12 ตัว × 6 ท่า (ADR-010): `services/characters` (registry + `resolveCharacterPose` + MMKV `character.selectedId`), `scripts/generate-sprites.mjs`, `FighterAvatar` แสดงภาพจริง (p2 พลิก, เท้าชิดพื้นตาม `bottomPad`, preload 6 ท่า), `CharacterPickerModal` (grid 3 คอลัมน์), Bot สุ่มตัวไม่ซ้ำผู้เล่น — ตรวจบน iPhone 17 Pro Simulator (สนาม + หน้าจบเกม) แล้ว; **ยังไม่ได้แตะเลือกตัวละครบน Simulator** (ทดสอบผ่าน jest)
-- [ ] ชื่อตัวละครให้ตรงกับภาพ (ดู Blockers)
+- [x] ชื่อตัวละครตรงกับภาพ (ตรวจทุกท่า) + กระสือ (`char-07`) ลอยเหนือพื้น (`floating` ใน catalog) — ยังรอผู้ใช้ยืนยัน char-05 / char-10 (ดู Blockers)
 - [ ] Rive character จริง (ต้องมีไฟล์ `.riv` + ตรวจ `rive-react-native` กับ New Architecture)
 - [x] SFX (`react-native-sound` + `.wav` สังเคราะห์ 8 ไฟล์) + Haptics (`react-native-haptic-feedback`) + ปุ่ม Mute — **ยังไม่ได้ยินเสียง/รู้สึกสั่นจริง** (Simulator ไม่สั่น; ไม่ได้ฟังเสียงระหว่างทดสอบ)
 
@@ -97,7 +97,7 @@
 - **ตัวเลขสมดุลเกม + กติกาย่อย §3.5** (ATTACK_IN_PROGRESS, buzzer-beater, ms เดียวกัน) — ยืนยันตอน playtest
 - **Latency ใน PvP:** BLOCK window 600ms วัดจาก server clock — ประเมินหลัง playtest
 
-- **ชื่อตัวละคร char-01…12 ไม่ตรงกับภาพ:** ใช้ชื่อตามที่ผู้ใช้กำหนด แต่จากภาพจริง เช่น char-01 = มีปีก (กินรี/ครุฑ), 04 = จระเข้ (ชาละวัน?), 06 = ช้างสามเศียร (เอราวัณ), 07 = หัวลอยมีไส้ (กระสือ), 08 = นางเงือก, 11 = ผู้หญิงอุ้มเด็ก (แม่นาก), 12 = นาค — แก้ได้ที่ `CHARACTER_INFO` ใน `apps/mobile/src/services/characters/catalog.ts` + test `characters.test.ts`
+- **ชื่อตัวละครที่ยังไม่มั่นใจ:** `char-05` = ยักษ์วัดแจ้ง (ยักษ์ตัวขาวหน้าเขียว ถือกระบองทอง — อาจเป็นสหัสเดชะ), `char-10` = ผีปอบ (ชายพุงพลุ้ยหัวล้าน ไม่มีสัญลักษณ์ชัด — เดาจากธีมผีไทย) · `char-02` = ทศกัณฐ์ (ท่า combo มีหลายแขน) · แก้ได้ที่ `CHARACTER_INFO` ใน `apps/mobile/src/services/characters/catalog.ts` + `EXPECTED_NAMES` ใน `characters.test.ts`
 - **ภาพตัวละคร 1.5 MB (12 ตัว)** — ถึง 24 ตัวราว 3 MB; พิจารณา WebP/ลดขนาดภายหลัง
 
 ## Session Log
@@ -118,6 +118,8 @@
 
 8. **2026-12-18** — ตัวละคร sprite: ไฟล์อยู่ที่ `apps/mobile/src/assets/characters/` อยู่แล้ว (72 PNG 200×200 RGBA มุมโปร่งใส, 1,540,169 bytes + `.DS_Store` 1 ไฟล์ที่ gitignore อยู่แล้ว — สคริปต์ข้าม) · ทุกตัวหันขวาในภาพต้นฉบับ · ใหม่: `scripts/generate-sprites.mjs` (+ script `sprites:generate`) → `src/services/characters/sprites.generated.ts`, `catalog.ts`, `pose.ts`, `selection.ts`, `hooks/useCharacterSelection.ts`, `components/CharacterPickerModal.tsx` · แก้: `FighterAvatar`/`CharacterStage` (sprite + Animated: charging ออร่า/โน้มตัว, block โล่/ถอย, hit กระพริบแดง, ขนาดตามสนาม + ยกพื้น), `useBattleFeedback` + `feedbackForEvent` (ส่ง `comboCount` ของ HIT event → ท่า combo), `FighterHud` (`tag`), `StatusStrip` (ปุ่มรูปตัวละคร), `ResultOverlay` (sprite win/lose + ชื่อ + ปุ่มเปลี่ยนตัวละคร, props ใหม่เป็น optional), `BattleScreen`, `App` · ADR-010 · ไม่มี native package ใหม่, ไม่แตะ game-core/server · ผลจริง: game-core 76/76, mobile 85/85 (8 suites), server 25/25, `pnpm typecheck` 4/4, mobile lint 0 problems, Metro bundle iOS/Android ผ่าน (PNG 72 ไฟล์ทั้งสองแพลตฟอร์ม, JS iOS 1,951,626 → 2,021,929 bytes), `xcodebuild` Debug iphonesimulator BUILD SUCCEEDED + รันบน iPhone 17 Pro Simulator: สนามแสดง sprite/พลิก p2/ชื่อ HUD ถูก, หน้าจบเกมแสดง lose/win ถูกฝั่ง · ยังไม่ได้: แตะเลือกตัวละคร/ดูท่า combo บน Simulator ด้วยตัวเอง (ไม่มีเครื่องมือแตะจอ), Android build
 
+9. **2026-12-18** — แก้ชื่อตัวละครตามภาพจริง (ดูทุกท่าแบบเต็มขนาด): 01 กินรี, 02 ทศกัณฐ์, 03 ผีกระหัง (กระด้งเป็นปีก + สาก), 04 ชาละวัน, 05 ยักษ์วัดแจ้ง*, 06 เอราวัณ, 07 กระสือ, 08 นางเงือก, 09 เปรต, 10 ผีปอบ*, 11 แม่นาค, 12 พญานาค (* = รอยืนยัน) · เพิ่ม `CharacterDefinition.floating` (`height`, `groundedPoses`) + `floatHeightFor` — กระสือลอย 0.14 ของกรอบ ทุกท่ายกเว้น `lose` (ภาพนอนกับพื้น) + ลอยขึ้นลง ±2.5% / 1.1s, เงาเล็กลงเมื่อลอย · ไม่แตะสคริปต์ generate-sprites · ผลจริง: mobile 89/89, `pnpm typecheck` 4/4, mobile lint 0 problems · **ยังไม่ได้ดูกระสือบน Simulator** (แตะเลือกตัวไม่ได้) — ตรวจระยะลอยด้วยภาพ preview ที่ใช้สูตรเดียวกับแอปแทน
+
 ## Next Recommended Task
 
-ยืนยันชื่อตัวละครให้ตรงภาพ (`apps/mobile/src/services/characters/catalog.ts`) แล้ว Playtest จริงบน iPhone (เสียง SFX, haptics, ฟอนต์ไทย, ความลื่นของ loop 50ms) คู่กับ `pnpm dev:server` ผ่าน IP ใน LAN (ตั้งที่ ⚙️) และแก้ toolchain Android (JDK 17 + `ANDROID_HOME` + SDK 37/NDK 28.2) เพื่อ build Android — จากนั้นเริ่ม Phase 4: module `game-room` (Socket.io matchmaking + server-authoritative `submitAnswer`/`tick`) โดยใช้ guest JWT ที่แอปมีแล้วเป็น `auth.token`
+ยืนยันชื่อ char-05 / char-10 แล้ว Playtest จริงบน iPhone (เสียง SFX, haptics, ฟอนต์ไทย, ความลื่นของ loop 50ms) คู่กับ `pnpm dev:server` ผ่าน IP ใน LAN (ตั้งที่ ⚙️) และแก้ toolchain Android (JDK 17 + `ANDROID_HOME` + SDK 37/NDK 28.2) เพื่อ build Android — จากนั้นเริ่ม Phase 4: module `game-room` (Socket.io matchmaking + server-authoritative `submitAnswer`/`tick`) โดยใช้ guest JWT ที่แอปมีแล้วเป็น `auth.token`

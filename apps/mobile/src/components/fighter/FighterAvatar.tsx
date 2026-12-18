@@ -4,6 +4,7 @@ import type { PlayerSide } from '@vocab-battle/game-core';
 import {
   CHARACTER_POSES,
   DEFAULT_CHARACTER_ID,
+  floatHeightFor,
   getCharacterById,
   resolveCharacterPose,
   shouldFlipSprite,
@@ -62,6 +63,24 @@ export function FighterAvatar({
   const aura = useRef(new Animated.Value(0)).current;
   const shield = useRef(new Animated.Value(0)).current;
   const flash = useRef(new Animated.Value(0)).current;
+  const bob = useRef(new Animated.Value(0)).current;
+
+  // ตัวที่ลอย (character.floating): ขยับขึ้นลงเบา ๆ เฉพาะท่าที่ลอยอยู่ — ท่าแตะพื้น (เช่น lose) หยุดนิ่ง
+  const floatH = floatHeightFor(character, pose);
+  const floating = floatH > 0;
+  useEffect(() => {
+    if (!floating) {
+      const settleBob = Animated.timing(bob, { toValue: 0, duration: 160, useNativeDriver: true });
+      settleBob.start();
+      return () => settleBob.stop();
+    }
+    const amp = size * 0.025;
+    const half = (toValue: number) =>
+      Animated.timing(bob, { toValue, duration: 1100, easing: Easing.inOut(Easing.sin), useNativeDriver: true });
+    const loop = Animated.loop(Animated.sequence([half(-amp), half(amp)]));
+    loop.start();
+    return () => loop.stop();
+  }, [floating, size, bob]);
 
   useEffect(() => {
     const t = (v: Animated.Value, toValue: number, duration: number, easing = Easing.out(Easing.quad)) =>
@@ -138,7 +157,9 @@ export function FighterAvatar({
   }, [animState, isComboAttack, matchOutcome, dir, size, x, lift, scale, opacity, aura, shield, flash]);
 
   const spriteBox = { width: size, height: size };
-  const padTop = (p: (typeof CHARACTER_POSES)[number]) => Math.round(character.bottomPad[p] * size);
+  // ชิดพื้นตาม bottomPad แล้วยกขึ้นตามระยะลอยของท่านั้น (ต่อท่า → สลับเป็นท่าแตะพื้นแล้วตกถึงพื้นทันที)
+  const padTop = (p: (typeof CHARACTER_POSES)[number]) =>
+    Math.round((character.bottomPad[p] - floatHeightFor(character, p)) * size);
   const flipStyle = flip ? styles.flipped : null;
 
   return (
@@ -148,8 +169,19 @@ export function FighterAvatar({
       pointerEvents="none"
       style={[styles.frame, spriteBox]}
     >
-      <View style={[styles.shadow, { width: size * 0.46, height: size * 0.07, borderRadius: size, bottom: -size * 0.025 }]} />
-      <Animated.View style={[StyleSheet.absoluteFill, { opacity, transform: [{ translateX: x }, { translateY: lift }, { scale }] }]}>
+      <View
+        style={[
+          styles.shadow,
+          { width: size * 0.46, height: size * 0.07, borderRadius: size, bottom: -size * 0.025 },
+          floating && styles.shadowFloating,
+        ]}
+      />
+      <Animated.View
+        style={[
+          StyleSheet.absoluteFill,
+          { opacity, transform: [{ translateX: x }, { translateY: Animated.add(lift, bob) }, { scale }] },
+        ]}
+      >
         <Animated.View
           style={[
             styles.aura,
@@ -196,6 +228,8 @@ export function FighterAvatar({
 const styles = StyleSheet.create({
   frame: { overflow: 'visible' },
   shadow: { position: 'absolute', alignSelf: 'center', backgroundColor: 'rgba(0,0,0,0.35)' },
+  // เงาบนพื้นของตัวที่ลอย: เล็กและจางลง ให้เห็นว่าอยู่สูงจากพื้น
+  shadowFloating: { opacity: 0.5, transform: [{ scaleX: 0.7 }] },
   aura: { position: 'absolute', backgroundColor: colors.block, shadowColor: colors.block, shadowOpacity: 0.9, shadowRadius: 16 },
   sprite: { position: 'absolute', left: 0 },
   flipped: { transform: [{ scaleX: -1 }] },

@@ -122,8 +122,8 @@ test('character picker: choose a fighter, it is saved to storage and shown on th
   });
   const byId = (id: string) => renderer.root.findByProps({ testID: id });
   const label = (side: 'p1' | 'p2') => byId(`fighter-${side}`).props.accessibilityLabel as string;
-  expect(label('p1')).toBe('p1 Phra Aphai Mani idle'); // ค่าเริ่มต้น char-01
-  expect(label('p2')).not.toContain('Phra Aphai Mani');
+  expect(label('p1')).toBe('p1 Kinnari idle'); // ค่าเริ่มต้น char-01
+  expect(label('p2')).not.toContain('Kinnari');
 
   await ReactTestRenderer.act(async () => {
     byId('open-characters').props.onPress();
@@ -133,8 +133,8 @@ test('character picker: choose a fighter, it is saved to storage and shown on th
     byId('pick-char-09').props.onPress();
   });
   expect(store.getString('character.selectedId')).toBe('char-09');
-  expect(label('p1')).toBe('p1 Thotsakan idle');
-  expect(label('p2')).not.toContain('Thotsakan');
+  expect(label('p1')).toBe('p1 Phi Pret idle');
+  expect(label('p2')).not.toContain('Phi Pret');
   await ReactTestRenderer.act(() => {
     renderer.unmount();
   });
@@ -143,7 +143,7 @@ test('character picker: choose a fighter, it is saved to storage and shown on th
   await ReactTestRenderer.act(async () => {
     renderer = ReactTestRenderer.create(<App store={store} fetchImpl={offline} feedbackDrivers={fx.drivers} />);
   });
-  expect(label('p1')).toBe('p1 Thotsakan idle');
+  expect(label('p1')).toBe('p1 Phi Pret idle');
   await ReactTestRenderer.act(() => {
     renderer.unmount();
   });

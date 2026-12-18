@@ -47,6 +47,34 @@ describe('FighterAvatar (sprites)', () => {
   });
 });
 
+describe('FighterAvatar floating (char-07 Krasue)', () => {
+  const topOf = (r: ReactTestRenderer.ReactTestRenderer, side: string) => {
+    const styles = [r.root.findByProps({ testID: `fighter-${side}-sprite` }).props.style].flat(3);
+    return styles.reduce((t: number | undefined, st: { top?: number } | null) => (st && st.top !== undefined ? st.top : t), undefined);
+  };
+
+  it('is lifted above the ground in idle but lies on the ground in lose', async () => {
+    const c = getCharacterById('char-07');
+    const size = 200;
+    const idle = await renderAvatar({ side: 'p1', animState: 'idle', characterId: 'char-07', size });
+    expect(topOf(idle.r, 'p1')).toBe(Math.round((c.bottomPad.idle - 0.14) * size));
+    expect(idle.json).toContain('"scaleX":0.7'); // เงาเล็กลงเมื่อลอย
+    await ReactTestRenderer.act(() => idle.r.unmount());
+
+    const lose = await renderAvatar({ side: 'p1', animState: 'ko', characterId: 'char-07', size });
+    expect(topOf(lose.r, 'p1')).toBe(Math.round(c.bottomPad.lose * size));
+    expect(lose.json).not.toContain('"scaleX":0.7');
+    await ReactTestRenderer.act(() => lose.r.unmount());
+  });
+
+  it('grounded characters are not lifted', async () => {
+    const c = getCharacterById('char-04');
+    const { r } = await renderAvatar({ side: 'p2', animState: 'idle', characterId: 'char-04', size: 200 });
+    expect(topOf(r, 'p2')).toBe(Math.round(c.bottomPad.idle * 200));
+    await ReactTestRenderer.act(() => r.unmount());
+  });
+});
+
 describe('useBattleFeedback attackCombo', () => {
   function Harness({ log, onState }: { log: LoggedEvent[]; onState: (s: ReturnType<typeof useBattleFeedback>) => void }) {
     onState(useBattleFeedback(log, 1, 'p1'));
