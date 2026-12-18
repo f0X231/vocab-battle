@@ -30,6 +30,8 @@ export interface FeedbackEffect {
   cues: FeedbackCue[];
   popups: Popup[];
   anims: Partial<Record<PlayerSide, FighterAnim>>;
+  /** HIT: comboCount ของการโจมตีครั้งนี้ (ค่าจาก event — ไม่อ่านจาก state ที่อาจรีเซ็ตไปแล้ว) → เลือกท่า attack/combo */
+  attackCombo?: { side: PlayerSide; count: number };
 }
 
 /** แอนิเมชันชั่วคราวกลับเป็น idle หลังกี่ ms (charging / ko ค้างจนกว่าจะมี event ใหม่) */
@@ -60,6 +62,7 @@ export function feedbackForEvent(e: MatchEvent, viewer: PlayerSide = 'p1'): Feed
           { side: e.attacker, text: hitLabelText(e.label, e.comboCount), tone: 'combo' },
         ],
         anims: { [e.attacker]: 'attack', [e.defender]: e.defenderHp <= 0 ? 'ko' : 'hit' },
+        attackCombo: { side: e.attacker, count: e.comboCount },
       };
 
     case 'BLOCK': {

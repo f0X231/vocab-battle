@@ -112,3 +112,39 @@ test('answering triggers SFX + haptics through the sink; mute stops sound only',
     renderer.unmount();
   });
 });
+
+test('character picker: choose a fighter, it is saved to storage and shown on the field', async () => {
+  const store = createMemoryStore();
+  const fx = fakeDrivers();
+  let renderer!: ReactTestRenderer.ReactTestRenderer;
+  await ReactTestRenderer.act(async () => {
+    renderer = ReactTestRenderer.create(<App store={store} fetchImpl={offline} feedbackDrivers={fx.drivers} />);
+  });
+  const byId = (id: string) => renderer.root.findByProps({ testID: id });
+  const label = (side: 'p1' | 'p2') => byId(`fighter-${side}`).props.accessibilityLabel as string;
+  expect(label('p1')).toBe('p1 Phra Aphai Mani idle'); // ค่าเริ่มต้น char-01
+  expect(label('p2')).not.toContain('Phra Aphai Mani');
+
+  await ReactTestRenderer.act(async () => {
+    byId('open-characters').props.onPress();
+  });
+  expect(renderer.root.findAllByProps({ accessibilityRole: 'radio' }).filter((n) => typeof n.type === 'string').length).toBe(12);
+  await ReactTestRenderer.act(async () => {
+    byId('pick-char-09').props.onPress();
+  });
+  expect(store.getString('character.selectedId')).toBe('char-09');
+  expect(label('p1')).toBe('p1 Thotsakan idle');
+  expect(label('p2')).not.toContain('Thotsakan');
+  await ReactTestRenderer.act(() => {
+    renderer.unmount();
+  });
+
+  // เปิดแอปใหม่ด้วย storage เดิม → จำตัวที่เลือกไว้
+  await ReactTestRenderer.act(async () => {
+    renderer = ReactTestRenderer.create(<App store={store} fetchImpl={offline} feedbackDrivers={fx.drivers} />);
+  });
+  expect(label('p1')).toBe('p1 Thotsakan idle');
+  await ReactTestRenderer.act(() => {
+    renderer.unmount();
+  });
+});

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { MatchResult, MatchState, PlayerSide } from '@vocab-battle/game-core';
+import { fighterOutcome, resolveCharacterPose, shouldFlipSprite, type CharacterDefinition } from '../services/characters';
 import { BOT_PROFILES, type BotDifficulty } from '../store/soloBattle';
 import { colors } from '../theme';
 
@@ -26,6 +27,11 @@ interface Props {
   /** ความยากของแมตช์ที่เพิ่งจบ — เป็นค่าเริ่มต้นที่ถูกเลือก */
   difficulty: BotDifficulty;
   onPlayAgain: (difficulty: BotDifficulty) => void;
+  /** ตัวละครของแต่ละฝั่ง (ไม่ส่ง = หัวตารางแบบข้อความ "คุณ / Bot") */
+  playerCharacter?: CharacterDefinition;
+  botCharacter?: CharacterDefinition;
+  /** ปุ่ม "เปลี่ยนตัวละคร" ใต้ Play Again (ไม่ส่ง = ซ่อน) */
+  onChangeCharacter?: () => void;
 }
 
 export const DIFFICULTIES: readonly BotDifficulty[] = ['EASY', 'NORMAL', 'HARD'];
@@ -35,7 +41,7 @@ export const DIFFICULTIES: readonly BotDifficulty[] = ['EASY', 'NORMAL', 'HARD']
  * แถว 1: เลือกความยาก (แค่เลือก ยังไม่เริ่ม) · แถว 2: ปุ่ม Play Again เต็มความกว้าง = เริ่มแมตช์ใหม่ด้วยระดับที่เลือก
  * parent ควรใส่ `key` ตามแมตช์ เพื่อรีเซ็ตตัวเลือกทุกครั้งที่จบแมตช์ใหม่
  */
-export function ResultOverlay({ match, viewer, difficulty, onPlayAgain }: Props) {
+export function ResultOverlay({ match, viewer, difficulty, onPlayAgain, playerCharacter, botCharacter, onChangeCharacter }: Props) {
   const [selected, setSelected] = useState<BotDifficulty>(difficulty);
   if (!match.result) return null;
   const { title, detail } = resultTitle(match.result, viewer);
@@ -44,6 +50,26 @@ export function ResultOverlay({ match, viewer, difficulty, onPlayAgain }: Props)
     ['Max Combo', (s) => match[s].maxCombo],
     ['ตอบถูก', (s) => match[s].correctCount],
   ];
+  const opponent: PlayerSide = viewer === 'p1' ? 'p2' : 'p1';
+  const head = (side: PlayerSide, c: CharacterDefinition | undefined, fallback: string, sub?: string) =>
+    c ? (
+      <View style={styles.thHead} testID={`result-head-${side}`}>
+        <Image
+          source={c.sprites[resolveCharacterPose({ animState: 'idle', matchOutcome: fighterOutcome(match.result, side) })]}
+          fadeDuration={0}
+          resizeMode="contain"
+          style={[styles.headSprite, shouldFlipSprite(side, c.facing) && styles.flipped]}
+        />
+        <Text style={styles.thName} numberOfLines={1} adjustsFontSizeToFit>
+          {c.nameTh}
+        </Text>
+        <Text style={styles.headSub} numberOfLines={1}>
+          {sub ?? fallback}
+        </Text>
+      </View>
+    ) : (
+      <Text style={styles.th}>{fallback}</Text>
+    );
   return (
     <View style={styles.backdrop}>
       <View style={styles.card}>
@@ -52,8 +78,8 @@ export function ResultOverlay({ match, viewer, difficulty, onPlayAgain }: Props)
         <View style={styles.table}>
           <View style={styles.tr}>
             <Text style={[styles.th, styles.left]} />
-            <Text style={styles.th}>คุณ</Text>
-            <Text style={styles.th}>Bot</Text>
+            {head(viewer, playerCharacter, 'คุณ')}
+            {head(opponent, botCharacter, 'Bot', `Bot · ${difficulty}`)}
           </View>
           {rows.map(([label, get]) => (
             <View key={label} style={styles.tr}>
@@ -97,9 +123,22 @@ export function ResultOverlay({ match, viewer, difficulty, onPlayAgain }: Props)
         >
           <Text style={styles.playText}>Play Again</Text>
           <Text style={styles.playSub} numberOfLines={1}>
-            {`vs ${BOT_PROFILES[selected].name} · ${selected}`}
+            {botCharacter ? `คู่แข่งสุ่มใหม่ · ${selected}` : `vs ${BOT_PROFILES[selected].name} · ${selected}`}
           </Text>
         </Pressable>
+
+        {onChangeCharacter && (
+          <Pressable
+            testID="change-character"
+            accessibilityRole="button"
+            onPress={onChangeCharacter}
+            style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
+          >
+            <Text style={styles.secondaryText} numberOfLines={1}>
+              {playerCharacter ? `เปลี่ยนตัวละคร · ${playerCharacter.nameTh}` : 'เปลี่ยนตัวละคร'}
+            </Text>
+          </Pressable>
+        )}
       </View>
     </View>
   );
@@ -121,7 +160,12 @@ const styles = StyleSheet.create({
   title: { color: colors.text, fontSize: 34, fontWeight: '900', textAlign: 'center' },
   detail: { color: colors.textDim, fontSize: 14, marginTop: 4, marginBottom: 14, textAlign: 'center' },
   table: { marginBottom: 18 },
-  tr: { flexDirection: 'row', paddingVertical: 4 },
+  tr: { flexDirection: 'row', alignItems: 'flex-end', paddingVertical: 4 },
+  thHead: { flex: 1, alignItems: 'center', minWidth: 0 },
+  headSprite: { width: 64, height: 64, marginVertical: -6 },
+  thName: { color: colors.text, fontSize: 13, fontWeight: '800', textAlign: 'center' },
+  headSub: { color: colors.disabled, fontSize: 10, marginTop: 1 },
+  flipped: { transform: [{ scaleX: -1 }] },
   th: { flex: 1, color: colors.textDim, fontWeight: '700', textAlign: 'center' },
   td: { flex: 1, color: colors.text, fontSize: 16, fontWeight: '700', textAlign: 'center', fontVariant: ['tabular-nums'] },
   left: { textAlign: 'left' },
@@ -152,5 +196,15 @@ const styles = StyleSheet.create({
   playBtn: { alignSelf: 'stretch', alignItems: 'center', paddingVertical: 14, borderRadius: 14, backgroundColor: colors.p1 },
   playText: { color: colors.bg, fontSize: 18, fontWeight: '900' },
   playSub: { color: colors.bg, fontSize: 12, fontWeight: '600', opacity: 0.75, marginTop: 2 },
+  secondaryBtn: {
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    marginTop: 8,
+    paddingVertical: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.panelBorder,
+  },
+  secondaryText: { color: colors.text, fontSize: 14, fontWeight: '700' },
   pressed: { opacity: 0.75 },
 });

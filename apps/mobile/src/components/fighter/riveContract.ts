@@ -11,6 +11,11 @@ import type { FighterAnim } from '../../store/soloBattle';
  * ko ค้างท่าสุดท้ายจนกว่า state จะเปลี่ยน
  *
  * ไฟล์: src/assets/rive/fighter.riv (ยังไม่มี)
+ *
+ * ตอนนี้ (ก่อนมี Rive): ใช้ sprite PNG ต่อตัวละคร 6 ท่า — แมป animState → ท่า ด้วย
+ * `resolveCharacterPose` (services/characters/pose.ts): ko→lose, hit→hurt, attack→attack/combo (comboCount ≥ 2),
+ * charging/block/idle→idle (+ เอฟเฟกต์ Animated), จบแมตช์ → win/lose/idle(draw)
+ * ถ้าทำ .riv ต่อตัวละคร ให้ใช้ input ชุดเดียวกันนี้ และตั้งชื่อไฟล์ตาม CharacterId (เช่น char-01.riv)
  */
 export const FIGHTER_ANIM_STATES = ['idle', 'charging', 'attack', 'block', 'hit', 'ko'] as const satisfies readonly FighterAnim[];
 

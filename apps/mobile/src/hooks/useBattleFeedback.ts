@@ -32,6 +32,8 @@ export function useBattleFeedback(
 ) {
   const [popups, setPopups] = useState<ActivePopup[]>([]);
   const [anims, setAnims] = useState<Record<PlayerSide, FighterAnim>>({ p1: 'idle', p2: 'idle' });
+  /** comboCount ของการโจมตี (HIT) ล่าสุดของแต่ละฝั่ง — ใช้คู่กับ anims[side] === 'attack' เพื่อเลือกท่า combo */
+  const [attackCombo, setAttackCombo] = useState<Record<PlayerSide, number>>({ p1: 0, p2: 0 });
   const lastSeq = useRef(0);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
   const sinkRef = useRef(sink);
@@ -55,6 +57,7 @@ export function useBattleFeedback(
       timers.current.forEach(clearTimeout);
       timers.current.clear();
       setAnims({ p1: 'idle', p2: 'idle' });
+      setAttackCombo({ p1: 0, p2: 0 });
       setPopups([]);
     }
 
@@ -70,6 +73,9 @@ export function useBattleFeedback(
           console.warn('[feedback] onCue failed', err);
         }
       });
+
+      const combo = fx.attackCombo;
+      if (combo) setAttackCombo((prev) => ({ ...prev, [combo.side]: combo.count }));
 
       if (fx.popups.length) {
         const added = fx.popups.map((p, i) => ({ ...p, id: seq * 10 + i }));
@@ -100,5 +106,5 @@ export function useBattleFeedback(
     return () => pending.forEach(clearTimeout);
   }, []);
 
-  return { popups, anims };
+  return { popups, anims, attackCombo };
 }

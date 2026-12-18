@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import type { CharacterDefinition } from '../services/characters';
 import type { VocabOrigin, VocabPackInfo } from '../services/vocab';
 import { colors } from '../theme';
 
@@ -32,10 +33,23 @@ interface Props {
   soundOn: boolean;
   onToggleSound: () => void;
   onOpenSettings: () => void;
+  /** ตัวละครฝั่ง YOU + ปุ่มเปิดหน้าเลือกตัวละคร (ไม่ส่ง = ซ่อนปุ่ม) */
+  character?: CharacterDefinition;
+  onOpenCharacters?: () => void;
 }
 
 /** แถบสถานะบาง ๆ เหนือ HUD: แหล่งคลังคำ · ผู้เล่น · ปุ่มเสียง · ปุ่มตั้งค่า */
-export function StatusStrip({ vocab, vocabPending, nextMatch, playerName, soundOn, onToggleSound, onOpenSettings }: Props) {
+export function StatusStrip({
+  vocab,
+  vocabPending,
+  nextMatch,
+  playerName,
+  soundOn,
+  onToggleSound,
+  onOpenSettings,
+  character,
+  onOpenCharacters,
+}: Props) {
   return (
     <View style={styles.row}>
       <Pressable
@@ -54,6 +68,18 @@ export function StatusStrip({ vocab, vocabPending, nextMatch, playerName, soundO
       <Text style={styles.player} numberOfLines={1}>
         {playerName ? `👤 ${playerName}` : '👤 offline'}
       </Text>
+      {character && onOpenCharacters ? (
+        <Pressable
+          testID="open-characters"
+          accessibilityRole="button"
+          accessibilityLabel={`เปลี่ยนตัวละคร (ตอนนี้: ${character.nameTh})`}
+          onPress={onOpenCharacters}
+          style={styles.icon}
+          hitSlop={8}
+        >
+          <Image source={character.sprites.idle} fadeDuration={0} resizeMode="contain" style={styles.charThumb} />
+        </Pressable>
+      ) : null}
       <Pressable
         testID="sound-toggle"
         accessibilityRole="button"
@@ -97,4 +123,6 @@ const styles = StyleSheet.create({
   player: { flex: 1, color: colors.textDim, fontSize: 11, textAlign: 'right' },
   icon: { width: 30, height: 28, alignItems: 'center', justifyContent: 'center' },
   iconText: { fontSize: 16 },
+  // ภาพต้นฉบับมีขอบโปร่งใส ~20% → ขยายเกินกรอบปุ่มเล็กน้อยให้ตัวละครเห็นชัด
+  charThumb: { width: 40, height: 40 },
 });

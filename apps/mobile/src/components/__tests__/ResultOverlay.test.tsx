@@ -3,6 +3,8 @@ import ReactTestRenderer from 'react-test-renderer';
 import { createMatchState, type MatchState } from '@vocab-battle/game-core';
 import { ResultOverlay } from '../ResultOverlay';
 import type { BotDifficulty } from '../../store/soloBattle';
+import { getCharacterById } from '../../services/characters';
+import { Image } from 'react-native';
 
 const finished = (): MatchState => ({
   ...createMatchState(0),
@@ -48,5 +50,35 @@ describe('ResultOverlay', () => {
     const { byId, onPlayAgain } = await render(finished(), 'EASY');
     await ReactTestRenderer.act(() => byId('play-again').props.onPress());
     expect(onPlayAgain).toHaveBeenCalledWith('EASY');
+  });
+
+  it('with characters: win/lose sprites + names in the header, change-character button below Play Again', async () => {
+    const me = getCharacterById('char-02');
+    const bot = getCharacterById('char-09');
+    const onChange = jest.fn();
+    let r!: ReactTestRenderer.ReactTestRenderer;
+    await ReactTestRenderer.act(() => {
+      r = ReactTestRenderer.create(
+        <ResultOverlay
+          match={finished()}
+          viewer="p1"
+          difficulty="HARD"
+          onPlayAgain={jest.fn()}
+          playerCharacter={me}
+          botCharacter={bot}
+          onChangeCharacter={onChange}
+        />,
+      );
+    });
+    const json = JSON.stringify(r.toJSON());
+    expect(json.match(/"accessibilityRole":"radio"/g)).toHaveLength(3);
+    expect(json.match(/"accessibilityRole":"button"/g)).toHaveLength(2);
+    expect(json).toContain('ขุนแผน');
+    expect(json).toContain('ทศกัณฐ์');
+    expect(json).toContain('Bot · HARD');
+    const sources = r.root.findAllByType(Image).map((i) => i.props.source);
+    expect(sources).toEqual([me.sprites.win, bot.sprites.lose]);
+    await ReactTestRenderer.act(() => r.root.findByProps({ testID: 'change-character' }).props.onPress());
+    expect(onChange).toHaveBeenCalledTimes(1);
   });
 });

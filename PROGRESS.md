@@ -1,7 +1,7 @@
 # PROGRESS
 
-- **Current Phase:** Phase 3 Mobile MVP — Solo vs Bot เล่นบน iOS Simulator ได้, เชื่อม Guest Auth + Vocab Pack (cache/fallback) แล้ว, มี SFX/Haptics + โครง Rive
-- **Last Updated:** 2026-12-17
+- **Current Phase:** Phase 3 Mobile MVP — Solo vs Bot เล่นบน iOS Simulator ได้, เชื่อม Guest Auth + Vocab Pack (cache/fallback), SFX/Haptics, ตัวละคร sprite 12 ตัว + หน้าเลือกตัวละคร
+- **Last Updated:** 2026-12-18
 
 > อ่านไฟล์นี้ทุกครั้งที่เริ่ม session และอัปเดตตอนจบ (ดู skill `session-progress-sync`)
 
@@ -62,6 +62,8 @@
 - [ ] Local Split-screen 2 ผู้เล่น
 - [ ] คลังคำ offline ด้วย OP-SQLite + settings ด้วย MMKV
 - [x] โครง Rive: `components/fighter/` (`FighterAvatar` รับ `side` + `animState`, `CharacterStage`, `riveContract.ts` = artboard/state machine/input) — placeholder emoji + Animated (native driver)
+- [x] ตัวละคร sprite PNG 12 ตัว × 6 ท่า (ADR-010): `services/characters` (registry + `resolveCharacterPose` + MMKV `character.selectedId`), `scripts/generate-sprites.mjs`, `FighterAvatar` แสดงภาพจริง (p2 พลิก, เท้าชิดพื้นตาม `bottomPad`, preload 6 ท่า), `CharacterPickerModal` (grid 3 คอลัมน์), Bot สุ่มตัวไม่ซ้ำผู้เล่น — ตรวจบน iPhone 17 Pro Simulator (สนาม + หน้าจบเกม) แล้ว; **ยังไม่ได้แตะเลือกตัวละครบน Simulator** (ทดสอบผ่าน jest)
+- [ ] ชื่อตัวละครให้ตรงกับภาพ (ดู Blockers)
 - [ ] Rive character จริง (ต้องมีไฟล์ `.riv` + ตรวจ `rive-react-native` กับ New Architecture)
 - [x] SFX (`react-native-sound` + `.wav` สังเคราะห์ 8 ไฟล์) + Haptics (`react-native-haptic-feedback`) + ปุ่ม Mute — **ยังไม่ได้ยินเสียง/รู้สึกสั่นจริง** (Simulator ไม่สั่น; ไม่ได้ฟังเสียงระหว่างทดสอบ)
 
@@ -95,6 +97,9 @@
 - **ตัวเลขสมดุลเกม + กติกาย่อย §3.5** (ATTACK_IN_PROGRESS, buzzer-beater, ms เดียวกัน) — ยืนยันตอน playtest
 - **Latency ใน PvP:** BLOCK window 600ms วัดจาก server clock — ประเมินหลัง playtest
 
+- **ชื่อตัวละคร char-01…12 ไม่ตรงกับภาพ:** ใช้ชื่อตามที่ผู้ใช้กำหนด แต่จากภาพจริง เช่น char-01 = มีปีก (กินรี/ครุฑ), 04 = จระเข้ (ชาละวัน?), 06 = ช้างสามเศียร (เอราวัณ), 07 = หัวลอยมีไส้ (กระสือ), 08 = นางเงือก, 11 = ผู้หญิงอุ้มเด็ก (แม่นาก), 12 = นาค — แก้ได้ที่ `CHARACTER_INFO` ใน `apps/mobile/src/services/characters/catalog.ts` + test `characters.test.ts`
+- **ภาพตัวละคร 1.5 MB (12 ตัว)** — ถึง 24 ตัวราว 3 MB; พิจารณา WebP/ลดขนาดภายหลัง
+
 ## Session Log
 
 1. **2026-12-17** — ตั้งโครงสร้าง monorepo รอบแรก: audit workspace (ทุกโฟลเดอร์ว่าง), สร้าง root configs, `packages/tsconfig`, `packages/game-core` stubs, `apps/server` starter, `CLAUDE.md`, 4 skills, README/PROGRESS/docs ยังไม่ได้รัน `pnpm install`, typecheck, docker หรือ RN init
@@ -111,6 +116,8 @@
 
 7. **2026-12-17** — Phase 3 polish + server integration: ResultOverlay ใหม่ (segmented EASY/NORMAL/HARD + Play Again เต็มแถว) · deps native ใหม่ `react-native-mmkv` 4.3.2, `react-native-nitro-modules` 0.37.2, `react-native-haptic-feedback` 3.0.0, `react-native-sound` 0.13.0 (ทุกตัวมี TurboModule/Nitro spec, ไม่มี Expo) + `pnpm patch` podspec ของ react-native-sound (ขาด AVFoundation → link ไม่ผ่าน, เจอจาก xcodebuild) · `src/services/{api,auth,storage,feedback}` + `vocab/pack.ts` (sync/cache/fallback, ตัดคำที่สร้างตัวเลือกไม่ได้) · hooks `useServerSync`, `useFeedbackPrefs` · `StatusStrip`, `SettingsSheet`, `components/fighter/*` (แทน `Fighter.tsx`) · `scripts/generate-sfx.mjs` → 8 `.wav` · ADR-009 · ผลจริง: mobile lint 0 problems, `pnpm typecheck` 4/4, `pnpm test` (game-core 76, mobile 53, server 25), Metro bundle iOS/Android ผ่าน (wav อยู่ใน assets / `raw/`), `pod install` + `xcodebuild` iphonesimulator **BUILD SUCCEEDED**, รันบน iPhone 17 Pro Simulator กับ `apps/server` + Postgres: guest 201 + pack 200 → `Server · live`, ปิด server แล้วเปิดแอปใหม่ → `Server · cached` (MMKV จำข้ามการเปิดแอป) · ลบ guest user ที่เกิดจากการทดสอบแล้ว (User 0, Vocabulary 80) · ยังไม่ได้: Android build, ฟังเสียง/ทดสอบสั่นบนเครื่องจริง, กดปุ่มในหน้าตั้งค่าบน Simulator (ไม่มีเครื่องมือแตะจอ)
 
+8. **2026-12-18** — ตัวละคร sprite: ไฟล์อยู่ที่ `apps/mobile/src/assets/characters/` อยู่แล้ว (72 PNG 200×200 RGBA มุมโปร่งใส, 1,540,169 bytes + `.DS_Store` 1 ไฟล์ที่ gitignore อยู่แล้ว — สคริปต์ข้าม) · ทุกตัวหันขวาในภาพต้นฉบับ · ใหม่: `scripts/generate-sprites.mjs` (+ script `sprites:generate`) → `src/services/characters/sprites.generated.ts`, `catalog.ts`, `pose.ts`, `selection.ts`, `hooks/useCharacterSelection.ts`, `components/CharacterPickerModal.tsx` · แก้: `FighterAvatar`/`CharacterStage` (sprite + Animated: charging ออร่า/โน้มตัว, block โล่/ถอย, hit กระพริบแดง, ขนาดตามสนาม + ยกพื้น), `useBattleFeedback` + `feedbackForEvent` (ส่ง `comboCount` ของ HIT event → ท่า combo), `FighterHud` (`tag`), `StatusStrip` (ปุ่มรูปตัวละคร), `ResultOverlay` (sprite win/lose + ชื่อ + ปุ่มเปลี่ยนตัวละคร, props ใหม่เป็น optional), `BattleScreen`, `App` · ADR-010 · ไม่มี native package ใหม่, ไม่แตะ game-core/server · ผลจริง: game-core 76/76, mobile 85/85 (8 suites), server 25/25, `pnpm typecheck` 4/4, mobile lint 0 problems, Metro bundle iOS/Android ผ่าน (PNG 72 ไฟล์ทั้งสองแพลตฟอร์ม, JS iOS 1,951,626 → 2,021,929 bytes), `xcodebuild` Debug iphonesimulator BUILD SUCCEEDED + รันบน iPhone 17 Pro Simulator: สนามแสดง sprite/พลิก p2/ชื่อ HUD ถูก, หน้าจบเกมแสดง lose/win ถูกฝั่ง · ยังไม่ได้: แตะเลือกตัวละคร/ดูท่า combo บน Simulator ด้วยตัวเอง (ไม่มีเครื่องมือแตะจอ), Android build
+
 ## Next Recommended Task
 
-Playtest จริงบน iPhone (เสียง SFX, haptics, ฟอนต์ไทย, ความลื่นของ loop 50ms) คู่กับ `pnpm dev:server` ผ่าน IP ใน LAN (ตั้งที่ ⚙️) และแก้ toolchain Android (JDK 17 + `ANDROID_HOME` + SDK 37/NDK 28.2) เพื่อ build Android — จากนั้นเริ่ม Phase 4: module `game-room` (Socket.io matchmaking + server-authoritative `submitAnswer`/`tick`) โดยใช้ guest JWT ที่แอปมีแล้วเป็น `auth.token`
+ยืนยันชื่อตัวละครให้ตรงภาพ (`apps/mobile/src/services/characters/catalog.ts`) แล้ว Playtest จริงบน iPhone (เสียง SFX, haptics, ฟอนต์ไทย, ความลื่นของ loop 50ms) คู่กับ `pnpm dev:server` ผ่าน IP ใน LAN (ตั้งที่ ⚙️) และแก้ toolchain Android (JDK 17 + `ANDROID_HOME` + SDK 37/NDK 28.2) เพื่อ build Android — จากนั้นเริ่ม Phase 4: module `game-room` (Socket.io matchmaking + server-authoritative `submitAnswer`/`tick`) โดยใช้ guest JWT ที่แอปมีแล้วเป็น `auth.token`

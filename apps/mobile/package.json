@@ -10,7 +10,8 @@
     "start": "react-native start",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "sfx:generate": "node scripts/generate-sfx.mjs"
+    "sfx:generate": "node scripts/generate-sfx.mjs",
+    "sprites:generate": "node scripts/generate-sprites.mjs"
   },
   "dependencies": {
     "@vocab-battle/game-core": "workspace:*",

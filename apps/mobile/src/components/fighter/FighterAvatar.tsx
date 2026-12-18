@@ -1,103 +1,209 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
 import type { PlayerSide } from '@vocab-battle/game-core';
+import {
+  CHARACTER_POSES,
+  DEFAULT_CHARACTER_ID,
+  getCharacterById,
+  resolveCharacterPose,
+  shouldFlipSprite,
+  type CharacterId,
+  type FighterOutcome,
+} from '../../services/characters';
 import type { FighterAnim } from '../../store/soloBattle';
 import { colors, sideColor } from '../../theme';
 
 export interface FighterAvatarProps {
   side: PlayerSide;
   animState: FighterAnim;
+  /** ความกว้าง = ความสูงของกรอบภาพ (ภาพต้นฉบับเป็นสี่เหลี่ยมจัตุรัส) */
   size?: number;
+  characterId?: CharacterId;
+  /** การโจมตีครั้งล่าสุดเป็นคอมโบ (comboCount ≥ 2) → ท่า combo */
+  isComboAttack?: boolean;
+  /** ผลแมตช์ของฝั่งนี้ (null = ยังเล่นอยู่) → ท่า win / lose */
+  matchOutcome?: FighterOutcome;
 }
 
-const GLYPH: Record<FighterAnim, string> = {
-  idle: '🙂',
-  charging: '😤',
-  attack: '👊',
-  block: '🛡️',
-  hit: '😵',
-  ko: '💀',
-};
-
 /**
- * ตัวละคร 1 ตัว — รับแค่ `side` + `animState` (สัญญาเดียวกับ Rive ใน riveContract.ts)
+ * ตัวละคร 1 ตัว — sprite PNG 6 ท่า + Animated (native driver) เติมท่าที่ไม่มีภาพแยก (charging / block)
  *
- * ตอนนี้: placeholder emoji + Animated (native driver) — พุ่ง/ส่าย/เต้นตาม animState
+ * ภาพนิ่ง:
+ * - กรอบขนาดคงที่ `size × size` ภาพทุกท่าใช้กรอบเดียวกัน (resizeMode contain) → ขนาด/ตำแหน่งไม่เด้งตอนสลับท่า
+ * - แต่ละท่าเลื่อนลงตาม bottomPad (วัดจากภาพจริงด้วย scripts/generate-sprites.mjs) → ขอบล่างของตัวละครแตะพื้นกรอบเสมอ
+ * - render ครบ 6 ท่าซ้อนกันแล้วสลับ opacity → ภาพถูก decode ตั้งแต่แรก ไม่กระพริบ/หายแวบตอนเปลี่ยนท่าครั้งแรก
+ * - p2 พลิกแนวนอนตาม `facing` ของตัวละคร → หันหน้าเข้าหากัน
  *
- * จุดเปลี่ยนเป็น Rive (เมื่อมี src/assets/rive/fighter.riv และตรวจ rive-react-native กับ New Architecture แล้ว):
- *   แทน <Animated.View …> ทั้งก้อนด้วย
- *   <RiveView
- *     resourceName="fighter" artboardName={RIVE_FIGHTER.artboard} stateMachineName={RIVE_FIGHTER.stateMachine}
+ * จุดเปลี่ยนเป็น Rive (เมื่อมี .riv ต่อตัวละคร และตรวจ rive-react-native กับ New Architecture แล้ว):
+ *   แทน <Animated.View style={styles.body}> ทั้งก้อนด้วย
+ *   <RiveView resourceName={characterId} artboardName={RIVE_FIGHTER.artboard} stateMachineName={RIVE_FIGHTER.stateMachine}
  *     ref={riveRef} style={{ width: size, height: size }} />
- *   แล้วใน useEffect([animState]):
- *     riveRef.current?.setInputState(RIVE_FIGHTER.stateMachine, RIVE_FIGHTER.stateInput, RIVE_STATE_VALUE[animState])
- *     riveRef.current?.setInputState(RIVE_FIGHTER.stateMachine, RIVE_FIGHTER.sideInput, side === 'p2')
+ *   แล้วใน useEffect([animState]) ตั้ง input ตาม riveContract.ts (RIVE_STATE_VALUE[animState], isP2)
  *   props ของ component นี้ไม่ต้องเปลี่ยน → CharacterStage / BattleScreen ไม่ต้องแก้
  */
-export function FighterAvatar({ side, animState, size = 96 }: FighterAvatarProps) {
+export function FighterAvatar({
+  side,
+  animState,
+  size = 140,
+  characterId = DEFAULT_CHARACTER_ID,
+  isComboAttack = false,
+  matchOutcome = null,
+}: FighterAvatarProps) {
+  const character = getCharacterById(characterId);
+  const pose = resolveCharacterPose({ animState, isComboAttack, matchOutcome });
+  const flip = shouldFlipSprite(side, character.facing);
+  /** ทิศ "เดินหน้า" บนจอ: p1 ไปขวา, p2 ไปซ้าย */
   const dir = side === 'p1' ? 1 : -1;
+
   const x = useRef(new Animated.Value(0)).current;
+  const lift = useRef(new Animated.Value(0)).current;
   const scale = useRef(new Animated.Value(1)).current;
   const opacity = useRef(new Animated.Value(1)).current;
+  const aura = useRef(new Animated.Value(0)).current;
+  const shield = useRef(new Animated.Value(0)).current;
+  const flash = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    const t = (v: Animated.Value, toValue: number, duration: number) =>
-      Animated.timing(v, { toValue, duration, easing: Easing.out(Easing.quad), useNativeDriver: true });
+    const t = (v: Animated.Value, toValue: number, duration: number, easing = Easing.out(Easing.quad)) =>
+      Animated.timing(v, { toValue, duration, easing, useNativeDriver: true });
+    const pulse = (v: Animated.Value, hi: number, lo: number, ms: number) =>
+      Animated.loop(Animated.sequence([t(v, hi, ms, Easing.inOut(Easing.sin)), t(v, lo, ms, Easing.inOut(Easing.sin))]));
+    // ค่าที่ท่านี้ไม่ได้ใช้ → คืนค่าปกติ
+    const settle = (keep: Animated.Value[] = []) =>
+      ([
+        [x, 0],
+        [lift, 0],
+        [scale, 1],
+        [opacity, 1],
+        [aura, 0],
+        [shield, 0],
+        [flash, 0],
+      ] as const)
+        .filter(([v]) => !keep.includes(v))
+        .map(([v, to]) => t(v, to, 160));
+
     let anim: Animated.CompositeAnimation;
-    switch (animState) {
-      case 'charging':
-        anim = Animated.parallel([
-          t(x, -6 * dir, 120),
-          Animated.loop(Animated.sequence([t(scale, 1.08, 160), t(scale, 1, 160)])),
-          t(opacity, 1, 100),
-        ]);
-        break;
-      case 'attack':
-        anim = Animated.parallel([Animated.sequence([t(x, 26 * dir, 90), t(x, 0, 260)]), t(scale, 1.12, 90), t(opacity, 1, 60)]);
-        break;
-      case 'block':
-        anim = Animated.parallel([Animated.sequence([t(scale, 0.9, 80), t(scale, 1, 220)]), t(x, -4 * dir, 80), t(opacity, 1, 60)]);
-        break;
-      case 'hit':
-        anim = Animated.parallel([
-          Animated.sequence([t(x, -12 * dir, 50), t(x, 8 * dir, 60), t(x, -5 * dir, 60), t(x, 0, 80)]),
-          t(scale, 0.94, 60),
-          t(opacity, 1, 60),
-        ]);
-        break;
-      case 'ko':
-        anim = Animated.parallel([t(x, -18 * dir, 300), t(scale, 0.85, 300), t(opacity, 0.35, 400)]);
-        break;
-      case 'idle':
-      default:
-        anim = Animated.parallel([t(x, 0, 180), t(scale, 1, 180), t(opacity, 1, 180)]);
+    if (matchOutcome === 'win') {
+      // กระโดดดีใจเบา ๆ
+      anim = Animated.parallel([...settle([lift]), pulse(lift, -size * 0.04, 0, 320)]);
+    } else if (matchOutcome === 'lose' || matchOutcome === 'draw') {
+      anim = Animated.parallel(settle());
+    } else {
+      switch (animState) {
+        case 'charging':
+          // โน้มตัวไปข้างหน้า + ออร่าเรืองแสง รอปล่อยหมัด
+          anim = Animated.parallel([
+            ...settle([x, scale, aura]),
+            t(x, 8 * dir, 140),
+            pulse(scale, 1.05, 1, 180),
+            pulse(aura, 0.55, 0.2, 220),
+          ]);
+          break;
+        case 'attack': {
+          const reach = isComboAttack ? 34 : 24;
+          anim = Animated.parallel([
+            ...settle([x, scale]),
+            Animated.sequence([t(x, reach * dir, 90), t(x, 0, 300)]),
+            Animated.sequence([t(scale, isComboAttack ? 1.14 : 1.08, 90), t(scale, 1, 300)]),
+          ]);
+          break;
+        }
+        case 'block':
+          // ถอยหลังเล็กน้อย + โล่
+          anim = Animated.parallel([
+            ...settle([x, scale, shield]),
+            Animated.sequence([t(x, -10 * dir, 80), t(x, -4 * dir, 300)]),
+            Animated.sequence([t(scale, 0.95, 80), t(scale, 1, 220)]),
+            Animated.sequence([t(shield, 1, 80), Animated.delay(220), t(shield, 0, 200)]),
+          ]);
+          break;
+        case 'hit':
+          anim = Animated.parallel([
+            ...settle([x, flash]),
+            Animated.sequence([t(x, -12 * dir, 50), t(x, 8 * dir, 60), t(x, -5 * dir, 60), t(x, 0, 80)]),
+            Animated.sequence([t(flash, 0.75, 40), t(flash, 0, 260)]),
+          ]);
+          break;
+        case 'ko':
+          anim = Animated.parallel([...settle([x, opacity]), t(x, -14 * dir, 300), t(opacity, 0.9, 300)]);
+          break;
+        case 'idle':
+        default:
+          // หายใจเบา ๆ ให้ดูมีชีวิต
+          anim = Animated.parallel([...settle([scale]), pulse(scale, 1.02, 1, 900)]);
+      }
     }
     anim.start();
     return () => anim.stop();
-  }, [animState, dir, x, scale, opacity]);
+  }, [animState, isComboAttack, matchOutcome, dir, size, x, lift, scale, opacity, aura, shield, flash]);
+
+  const spriteBox = { width: size, height: size };
+  const padTop = (p: (typeof CHARACTER_POSES)[number]) => Math.round(character.bottomPad[p] * size);
+  const flipStyle = flip ? styles.flipped : null;
 
   return (
-    <Animated.View
-      accessibilityLabel={`${side} ${animState}`}
-      style={[
-        styles.body,
-        { width: size, height: size, borderRadius: size / 2, borderColor: sideColor(side) },
-        animState === 'charging' && styles.charging,
-        animState === 'block' && styles.blocking,
-        { opacity, transform: [{ translateX: x }, { scale }] },
-      ]}
+    <View
+      testID={`fighter-${side}`}
+      accessibilityLabel={`${side} ${character.nameEn} ${pose}`}
+      pointerEvents="none"
+      style={[styles.frame, spriteBox]}
     >
-      <View style={styles.face}>
-        <Text style={[styles.glyph, { fontSize: size * 0.46 }]}>{GLYPH[animState]}</Text>
-      </View>
-    </Animated.View>
+      <View style={[styles.shadow, { width: size * 0.46, height: size * 0.07, borderRadius: size, bottom: -size * 0.025 }]} />
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity, transform: [{ translateX: x }, { translateY: lift }, { scale }] }]}>
+        <Animated.View
+          style={[
+            styles.aura,
+            { width: size * 0.62, height: size * 0.62, borderRadius: size, left: size * 0.19, bottom: size * 0.02 },
+            { opacity: aura, transform: [{ scaleY: 1.1 }] },
+          ]}
+        />
+        <View style={[StyleSheet.absoluteFill, flipStyle]}>
+          {CHARACTER_POSES.map((p) => (
+            <Image
+              key={p}
+              testID={p === pose ? `fighter-${side}-sprite` : undefined}
+              source={character.sprites[p]}
+              fadeDuration={0}
+              resizeMode="contain"
+              style={[styles.sprite, spriteBox, { top: padTop(p) }, p === pose ? styles.shown : styles.hidden]}
+            />
+          ))}
+          <Animated.Image
+            source={character.sprites[pose]}
+            fadeDuration={0}
+            resizeMode="contain"
+            style={[styles.sprite, spriteBox, styles.flashTint, { top: padTop(pose), opacity: flash }]}
+          />
+        </View>
+        <Animated.View
+          style={[
+            styles.shield,
+            {
+              width: size * 0.2,
+              height: size * 0.5,
+              borderColor: sideColor(side),
+              bottom: size * 0.06,
+            },
+            dir > 0 ? [styles.shieldFacingRight, { right: size * 0.1 }] : [styles.shieldFacingLeft, { left: size * 0.1 }],
+            { opacity: shield, transform: [{ scale: Animated.add(0.85, Animated.multiply(shield, 0.15)) }] },
+          ]}
+        />
+      </Animated.View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  body: { borderWidth: 3, backgroundColor: colors.panel, alignItems: 'center', justifyContent: 'center' },
-  charging: { borderWidth: 6, borderColor: colors.block },
-  blocking: { backgroundColor: '#3a3320' },
-  face: { alignItems: 'center', justifyContent: 'center' },
-  glyph: { textAlign: 'center' },
+  frame: { overflow: 'visible' },
+  shadow: { position: 'absolute', alignSelf: 'center', backgroundColor: 'rgba(0,0,0,0.35)' },
+  aura: { position: 'absolute', backgroundColor: colors.block, shadowColor: colors.block, shadowOpacity: 0.9, shadowRadius: 16 },
+  sprite: { position: 'absolute', left: 0 },
+  flipped: { transform: [{ scaleX: -1 }] },
+  shown: { opacity: 1 },
+  hidden: { opacity: 0 },
+  flashTint: { tintColor: colors.damage },
+  shield: { position: 'absolute', borderWidth: 4, backgroundColor: 'rgba(255,209,102,0.18)' },
+  // โล่ครึ่งวงรีหันออกไปทางคู่ต่อสู้
+  shieldFacingRight: { borderTopRightRadius: 999, borderBottomRightRadius: 999 },
+  shieldFacingLeft: { borderTopLeftRadius: 999, borderBottomLeftRadius: 999 },
 });
