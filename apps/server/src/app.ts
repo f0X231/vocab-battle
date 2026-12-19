@@ -4,6 +4,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { env } from './config/env';
 import { authPlugin } from './modules/auth/auth.plugin';
 import { authRoutes } from './modules/auth/auth.routes';
+import { gameRoomPlugin, type GameRoomPluginOptions } from './modules/game-room/game-room.socket';
 import { vocabRoutes } from './modules/vocab/vocab.routes';
 import { errorHandlerPlugin } from './plugins/error-handler';
 import { prismaPlugin } from './plugins/prisma';
@@ -12,6 +13,8 @@ export interface BuildAppOptions {
   /** inject PrismaClient (เช่นในเทส) — ไม่ส่ง = สร้างใหม่ */
   prisma?: PrismaClient;
   logger?: boolean;
+  /** ปรับห้อง PvP (เช่นย่อเวลาในเทส) */
+  gameRoom?: Omit<GameRoomPluginOptions, 'corsOrigin'>;
 }
 
 /**
@@ -27,6 +30,8 @@ export async function buildApp(opts: BuildAppOptions = {}): Promise<FastifyInsta
   await app.register(cors, { origin: env.corsOrigin });
   await app.register(prismaPlugin, { client: opts.prisma });
   await app.register(authPlugin, { secret: env.jwtSecret, expiresIn: env.jwtExpiresIn });
+
+  await app.register(gameRoomPlugin, { ...opts.gameRoom, corsOrigin: env.corsOrigin });
 
   app.get('/health', async () => ({ status: 'ok' }));
 

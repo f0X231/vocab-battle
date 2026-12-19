@@ -1,6 +1,6 @@
 # API & Socket.io Events
 
-> สถานะ: REST `health` / `auth` / `vocab` **implemented** (2026-12-17) · `matches` และ Socket.io ยังเป็น**ร่าง**
+> สถานะ: REST `health` / `auth` / `vocab` **implemented** (2026-12-17) · Socket.io PvP **implemented** (2026-12-19) · `matches` ยังเป็น**ร่าง**
 > แก้ไฟล์นี้ใน commit เดียวกับที่เปลี่ยน endpoint/event
 
 Base URL (dev): `http://localhost:4000`
@@ -82,7 +82,7 @@ Query: `level` (optional, integer 1–5; ผิด → 400)
 
 ### `GET /api/vocab/question` — ⚠️ Solo preview / debug เท่านั้น
 
-> response **มีเฉลย** (`correctIndex`) — ห้ามใช้ในโหมด PvP; PvP จริงส่งคำถามผ่าน Socket.io `question:next` ซึ่ง**ไม่มีเฉลย** และ server เป็นคนตรวจคำตอบ
+> response **มีเฉลย** (`correctIndex`) — ห้ามใช้ในโหมด PvP; PvP จริงส่งคำถามผ่าน Socket.io `round:question` ซึ่ง**ไม่มีเฉลย** และ server เป็นคนตรวจคำตอบ
 
 Query:
 
@@ -103,76 +103,88 @@ Query:
   "correctIndex": 2, "excludeFallback": false }
 ```
 
-## Socket.io
+## Socket.io (Online PvP)
 
-- Namespace: `/` · Auth: `io(url, { auth: { token } })`
-- Room: `match:<matchId>`
-- ทิศทาง: **C→S** = client ส่งหา server, **S→C** = server ส่งหา client
-- รูปแบบเกม: **คิวคำศัพท์อิสระแยกแต่ละฝั่ง** + **Pending Hit Window** (`docs/GAME_DESIGN.md` §3.5) — ไม่มี "รอบ" ร่วมกัน
-- เวลาทุกตัว (`atMs`, `resolvesAtMs`, `endsAtMs`, `lockoutUntil`) เป็น **server clock (epoch ms)**; client ใช้ `serverTimeOffset` จาก `match:start` เพื่อแปลงเป็นเวลาเครื่อง
+Type ของทุก event และ payload: `packages/game-core/src/pvpProtocol.ts` (`PvpClientToServerEvents`, `PvpServerToClientEvents`) — client และ server ใช้ชุดเดียวกัน
 
-### Lifecycle
+- Namespace `/` · Auth: `io(url, { auth: { token } })` ด้วย guest JWT; ไม่ผ่าน → `connect_error` message `UNAUTHORIZED`
+- คิวคำถามอิสระแยกแต่ละฝั่ง + Pending Hit Window (GAME_DESIGN §3.5); วงจรห้อง §3.6 — **ไม่มีรอบร่วมกัน ไม่มีเวลาต่อข้อ**
+- เวลาทุกตัวเป็น **server clock (epoch ms)**; ทุกข้อความของแมตช์มี `matchId` และ `serverNowMs` ให้ client คำนวณส่วนต่างเวลา
+- 1 บัญชี = 1 socket: เชื่อมต่อใหม่จะแทนตัวเดิม (ตัวเดิมได้ `session:replaced` แล้วถูกตัด)
 
-| Event | ทิศทาง | ส่งถึง | Payload (ร่าง) |
-|---|---|---|---|
-| `match:join` | C→S | – | `{ mode: "quick" } \| { matchId: string }` |
-| `match:joined` | S→C | ผู้เข้าห้อง | `{ matchId, side: "p1" \| "p2", opponent: { id, nickname } \| null }` |
-| `match:start` | S→C | room | `{ matchId, serverNow: number, startedAtMs, endsAtMs, state: PublicMatchState }` |
-| `match:leave` | C→S | – | `{ matchId }` |
-| `error` | S→C | ผู้เกี่ยวข้อง | `{ code: string, message: string }` |
+### Client → Server (ทุก event มี ack)
 
-### Gameplay
+ack: `{ ok: true, ... }` หรือ `{ ok: false, error: { code, message } }`
+`code`: `INVALID_PAYLOAD` · `ALREADY_IN_MATCH` · `NOT_IN_MATCH` · `VOCAB_UNAVAILABLE` · `INTERNAL_ERROR`
 
-| Event | ทิศทาง | ส่งถึง | Payload (ร่าง) | game-core event |
-|---|---|---|---|---|
-| `question:next` | S→C | **เฉพาะผู้เล่นคนนั้น** | `{ matchId, questionId, wordEn, partOfSpeech, level, choices: [string, string, string, string] }` (**ไม่มีเฉลย**) | – |
-| `answer:submit` | C→S | – | `{ matchId, questionId, choiceIndex: 0 \| 1 \| 2 \| 3 }` | → `submitAnswer` |
-| `answer:result` | S→C | **เฉพาะผู้ตอบ** | `{ questionId, accepted: boolean, correct: boolean, correctIndex, rejectReason?: "MATCH_ENDED" \| "LOCKED_OUT" \| "ATTACK_IN_PROGRESS" \| "STALE_QUESTION", lockoutUntil? }` | `WRONG` / `ANSWER_REJECTED` |
-| `attack:pending` | S→C | room | `{ matchId, attacker: "p1" \| "p2", questionLevel, atMs, resolvesAtMs }` → UI เล่นแอนิเมชันพุ่ง/ชาร์จ | `ATTACK_PENDING` |
-| `opponent:wrong` | S→C | ฝั่งตรงข้าม | `{ matchId, side, lockoutUntil }` (optional, สำหรับ UI) | `WRONG` |
-| `battle:resolve` | S→C | room | ดูด้านล่าง | `HIT` / `BLOCK` |
-| `battle:end` | S→C | room | `{ matchId, result: MatchResult \| { outcome: "WIN", winner, reason: "FORFEIT" \| "DISCONNECT" }, atMs, finalState: PublicMatchState }` | `MATCH_END` |
-
-`battle:resolve` payload:
+| Event | Payload | ack เพิ่มเติม / หมายเหตุ |
+|---|---|---|
+| `queue:join` | `{ characterId }` (`char-NN`) | ส่งซ้ำ = เปลี่ยนตัวละครโดยไม่เสียลำดับ |
+| `queue:leave` | – (ส่งแค่ ack) | `{ removed }` — `false` = ไม่ได้อยู่ในคิวแล้ว (อาจเพิ่งจับคู่ได้) |
+| `room:ready` | `{ matchId }` | ต้องส่งก่อน `readyDeadlineMs` |
+| `round:answer` | `{ matchId, questionId, choiceIndex: 0–3 }` | `{ answer }` ดูด้านล่าง |
+| `match:leave` | `{ matchId }` | ก่อนพร้อมทั้งคู่ = ยกเลิก, หลังจากนั้น = แพ้ (`FORFEIT`) |
 
 ```ts
-// HIT — ครบ BLOCK_WINDOW_MS โดยไม่มีใคร block (หรือ buzzer-beater ตอนหมดเวลา)
-{ matchId, kind: "HIT", attacker, defender, damage, label: "N HIT", comboCount,
-  defenderHp, atMs, buzzer: boolean, state: PublicMatchState }
-
-// BLOCK — อีกฝั่งตอบถูกภายใน window
-{ matchId, kind: "BLOCK", attacker, blocker, damage: { p1, p2 }, hp: { p1, p2 },
-  atMs, state: PublicMatchState }
+// ผลคำตอบ ส่งให้ผู้ตอบคนเดียว (เฉลยไม่ถูก broadcast)
+type PvpAnswerResult =
+  | { accepted: true; questionId; correct: boolean; correctIndex: number; lockoutUntilMs: number | null }
+  | { accepted: false; questionId; reason: 'MATCH_ENDED' | 'LOCKED_OUT' | 'ATTACK_IN_PROGRESS' | 'NOT_STARTED' | 'STALE_QUESTION' };
 ```
 
+### Server → Client
+
+| Event | ส่งถึง | Payload (นอกจาก `matchId`, `serverNowMs`) |
+|---|---|---|
+| `match:found` | แต่ละฝั่ง | `side`, `readyDeadlineMs`, `state` |
+| `match:cancelled` | ทั้งคู่ | `reason: READY_TIMEOUT \| PLAYER_LEFT \| INTERNAL_ERROR` |
+| `match:start` | ทั้งคู่ | `state` (เริ่มที่ `state.startsAtMs`, หมดเวลาที่ `state.endsAtMs`) |
+| `round:question` | เจ้าของคำถาม | `question: { questionId, wordEn, partOfSpeech, level, choices[4], issuedAtMs }` — **ไม่มีเฉลย** |
+| `round:pending` | ทั้งคู่ | `attacker`, `resolvesAtMs`, `state` → เล่นแอนิเมชันชาร์จ |
+| `round:result` | ทั้งคู่ | `kind: HIT \| BLOCK \| WRONG` + รายละเอียด, `atMs`, `state` |
+| `match:end` | ทั้งคู่ | `result`, `state` |
+| `opponent:disconnected` | ฝั่งที่ยังอยู่ | `graceEndsAtMs` |
+| `opponent:reconnected` | ฝั่งที่ยังอยู่ | – |
+| `match:resume` | ผู้ที่กลับมา | `side`, `state`, `question` (ข้อที่ค้าง หรือ `null`) |
+| `session:replaced` | socket เดิม | ไม่มี payload |
+
+`round:result` แต่ละ `kind`:
+- `HIT`: `attacker, defender, damage, label, comboCount, buzzer`
+- `BLOCK`: `attacker, blocker, damage: { p1, p2 }`
+- `WRONG`: `side, lockoutUntilMs`
+
 ```ts
-// ส่วนของ MatchState ที่เปิดเผยให้ client ได้ (ไม่มีข้อมูลคำถาม/เฉลย)
-type PublicMatchState = {
-  endsAtMs: number;
+type PublicPvpState = {
+  phase: 'READY' | 'COUNTDOWN' | 'PLAYING' | 'ENDED' | 'CANCELLED';
+  startsAtMs: number | null;
+  endsAtMs: number | null;
   pendingHit: { attacker: PlayerSide; resolvesAtMs: number } | null;
-  p1: { hp: number; comboCount: number; currentLevel: number; maxCombo: number; correctCount: number; lockoutUntil: number };
-  p2: { /* เหมือน p1 */ };
+  p1: PublicPvpPlayer; // nickname, characterId, connected, hp, comboCount, currentLevel, maxCombo, correctCount, lockoutUntil
+  p2: PublicPvpPlayer;
 };
+// result = MatchResult ของ game-core หรือ WIN ด้วย FORFEIT / DISCONNECT หรือ DRAW ด้วย ABANDONED
 ```
 
-`PlayerSide`, `MatchResult`, `HitLabel` อ้างอิง type จาก `@vocab-battle/game-core`
-`FORFEIT` / `DISCONNECT` เป็นผลระดับ server (ไม่อยู่ใน `game-core`)
-
-### ลำดับเหตุการณ์ตัวอย่าง
+### ลำดับเหตุการณ์
 
 ```text
-t=1000  A answer:submit (ถูก)   → attack:pending { attacker: p1, resolvesAtMs: 1600 }
-t=1400  B answer:submit (ถูก)   → battle:resolve { kind: BLOCK }          ← ภายใน window
-t=3000  A answer:submit (ถูก)   → attack:pending { resolvesAtMs: 3600 }
-t=3600  (server tick)           → battle:resolve { kind: HIT, damage: 160 } → question:next (A)
-t=3700  B answer:submit (ผิด)   → answer:result { correct: false, lockoutUntil: 4900 }
+A, B  queue:join            → match:found (ทั้งคู่ เห็น characterId ของกันและกัน)
+A, B  room:ready            → match:start → (3 วินาที) → round:question (แยกของใครของมัน)
+A     round:answer (ถูก)     → ack → round:pending
+        ├ B ตอบถูกใน 600ms   → round:result BLOCK → round:question (ทั้งคู่)
+        └ ครบ 600ms         → round:result HIT   → round:question (A)
+B     round:answer (ผิด)     → ack (เฉลย) → round:result WRONG → (1.2 วินาที) → round:question (B)
+KO / หมด 90 วินาที            → match:end
 ```
+
+### การเชื่อมต่อใหม่
+
+- กลับมาภายใน grace → ได้ `match:resume` อัตโนมัติ ไม่ต้องส่งอะไร
+- เชื่อมต่อแล้วไม่ได้ `match:resume` หรือ `match:found` = ไม่มีแมตช์ค้าง (จบไปแล้วระหว่างหลุด) → กลับหน้าหลัก
+- หลุดระหว่างรอคิว = ออกจากคิว ต้อง `queue:join` ใหม่
 
 ### กฎ server-authoritative
 
-- server ไม่เชื่อ `correct`, `damage`, `hp`, `combo`, `level` หรือ timestamp จาก client — client ส่งแค่ `choiceIndex`
-- `nowMs` ที่ส่งเข้า `submitAnswer` = เวลาที่ server ได้รับ `answer:submit`
-- server ตั้ง timer ที่ `pendingHit.resolvesAtMs` และ `endsAtMs` เพื่อเรียก `tick` (เหตุการณ์ที่ ms เดียวกันตัดสินตามลำดับที่ server ประมวลผล)
-- `questionId` ต้องเป็นคำถามล่าสุดที่ออกให้ผู้เล่นคนนั้น; ไม่ใช่ → `answer:result { accepted: false, rejectReason: "STALE_QUESTION" }`
-- ผู้โจมตีได้ `question:next` ข้อถัดไปหลัง `battle:resolve` ของตัวเอง; ผู้ตอบผิดได้หลัง `lockoutUntil`
-- TODO: grace period ของ reconnect, การชดเชย latency (ถ้าจำเป็นหลัง playtest)
+- server ใช้แค่ `choiceIndex` จาก client; field อื่นถูกตัดทิ้ง เวลาตอบ = เวลาที่ server ได้รับ
+- `characterId` ตรวจเฉพาะรูปแบบ (รายชื่ออยู่ฝั่ง client) → client ต้องใช้ตัว default เมื่อไม่รู้จัก id
+- ยังไม่มี: บันทึกผลลง `Match`/`MatchAnswer`, rate limit, การชดเชย latency

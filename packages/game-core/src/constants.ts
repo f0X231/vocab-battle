@@ -35,3 +35,10 @@ export const BLOCK_DAMAGE_MULTIPLIER = 0;
 export const WRONG_LOCKOUT_MS = 1200;
 /** เวลาแอนิเมชันชะงักเมื่อโดนโจมตี (ms) — ใช้ควบคุม UI เท่านั้น */
 export const HIT_STUN_MS = 400;
+
+/** Online PvP (GAME_DESIGN.md §3.6): เวลารอให้ทั้งสองฝั่งกดพร้อม (ms) */
+export const PVP_READY_TIMEOUT_MS = 10_000;
+/** Online PvP: นับถอยหลังก่อนเวลาแมตช์เริ่มเดิน (ms) */
+export const PVP_COUNTDOWN_MS = 3_000;
+/** Online PvP: เวลาให้ผู้เล่นที่หลุดกลับเข้าห้องก่อนปรับแพ้ (ms) */
+export const PVP_DISCONNECT_GRACE_MS = 10_000;

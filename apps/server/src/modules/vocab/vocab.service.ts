@@ -46,7 +46,7 @@ export function createVocabService(repo: VocabRepository, makeRng: () => Rng = (
 
     /**
      * คำถาม + ตัวเลือก 4 ข้อ + เฉลย — สำหรับ Solo preview / debug เท่านั้น
-     * โหมด PvP จริงส่งคำถามผ่าน Socket.io `question:next` และไม่ส่งเฉลยให้ client
+     * โหมด PvP จริงส่งคำถามผ่าน Socket.io `round:question` และไม่ส่งเฉลยให้ client
      */
     async getQuestion({ level, excludeIds }: QuestionQuery): Promise<QuestionPreview> {
       const pool = await repo.listInLevelRange(

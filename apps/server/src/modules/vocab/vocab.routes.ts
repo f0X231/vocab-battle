@@ -15,7 +15,7 @@ export async function vocabRoutes(app: FastifyInstance) {
 
   // GET /api/vocab/question?level=3&excludeIds=a,b
   // ⚠️ Solo preview / debug เท่านั้น — response มีเฉลย (correctIndex)
-  //    PvP จริงใช้ Socket.io `question:next` ที่ไม่ส่งเฉลยให้ client
+  //    PvP จริงใช้ Socket.io `round:question` ที่ไม่ส่งเฉลยให้ client
   app.get('/question', async (request, reply) => {
     const query = QuestionQuery.parse(request.query);
     reply.header('cache-control', 'no-store');

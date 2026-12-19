@@ -17,6 +17,8 @@ description: ใช้เมื่อออกแบบ แก้ไข หร�
 | `difficulty.ts` | `clampDifficulty`, `levelAfterCorrect`, `levelAfterWrong` | §3.2 |
 | `battle.ts` | การเปลี่ยน `PlayerState`: `resolveHit`, `applyDamageTaken`, `applyWrongAnswer`, `resolveBlock`, `isLockedOut` | §3.2, §3.3 |
 | `match.ts` | `determineMatchResult` + match reducer `createMatchState` / `submitAnswer` / `tick` (Pending Hit Window) | §3.4, §3.5 |
+| `pvpRoom.ts` | ห้อง Online PvP: ready, countdown, คำถาม, หลุด/ออก (ครอบ `match.ts`) | §3.6 |
+| `pvpProtocol.ts` | type ของ Socket.io events, ตัวตรวจ payload, public state | — |
 | `choices.ts` | `pickDistractors`, `buildChoices` | §4 |
 | `question.ts` | `createQuestionChoices` (เฉลย + ตัวหลอก 3 ตัว สลับด้วย RNG ภายนอก) | §4 |
 | `rng.ts` | `createSeededRng`, `shuffle`, `randomInt` | — |

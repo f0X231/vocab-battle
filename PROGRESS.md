@@ -1,6 +1,6 @@
 # PROGRESS
 
-- **Current Phase:** Phase 3 Mobile MVP — Solo vs Bot เล่นบน iOS Simulator ได้, เชื่อม Guest Auth + Vocab Pack (cache/fallback), SFX/Haptics, ตัวละคร sprite 12 ตัว + หน้าเลือกตัวละคร
+- **Current Phase:** Phase 4 Online PvP — ฝั่ง `game-core` + `apps/server` เสร็จแล้ว (คิว, ห้อง, reconnect), ยังไม่ได้ต่อ mobile · Phase 3 เหลือ playtest และ Android build
 - **Last Updated:** 2026-12-19
 
 > อ่านไฟล์นี้ทุกครั้งที่เริ่ม session และอัปเดตตอนจบ (ดู skill `session-progress-sync`)
@@ -71,10 +71,12 @@
 
 ## Phase 4 — Online PvP
 
-- [ ] Module `game-room`: matchmaking + Socket.io rooms
-- [ ] Server-authoritative timeline ด้วย `game-core` (`submitAnswer` / `tick`)
-- [ ] Events ตาม `docs/API_SOCKET_EVENTS.md`
-- [ ] Reconnect / disconnect / timeout handling
+- [x] Protocol + room state machine ใน `game-core` (`pvpProtocol.ts`, `pvpRoom.ts`, GAME_DESIGN §3.6, ADR-012)
+- [x] Module `game-room`: คิว 1v1 + ห้อง in-memory บน Socket.io, auth ด้วย guest JWT
+- [x] Server-authoritative timeline ด้วย `game-core` + events ตาม `docs/API_SOCKET_EVENTS.md`
+- [x] Ready timeout, reconnect ภายใน grace 10 วินาที, ปรับแพ้เมื่อหลุด/ออก
+- [ ] บันทึกผลลง `Match` / `MatchAnswer` (module `match`)
+- [ ] Rate limit ของ socket events ก่อนเปิด public
 - [ ] Mobile client เชื่อม socket
 
 ## Phase 5 — Web (`apps/web`, Next.js)
@@ -97,6 +99,8 @@
 - **`prisma migrate dev` ไม่รันใน shell ที่ไม่ใช่ TTY** เมื่อมี data-loss warning → migration #2 สร้างด้วย `prisma migrate diff` แล้ว apply ด้วย `prisma migrate deploy` (ตรวจ drift = 0 แล้ว); ถ้ารันเองใน terminal ปกติใช้ `pnpm db:migrate` ได้
 - **Prisma 7:** `package.json#prisma` (seed config) deprecated ใน Prisma 7 — ย้ายไป `prisma.config.ts` เมื่ออัปเกรด (ADR-007 ล็อก Prisma 6 ไว้ก่อน)
 - **ตัวเลขสมดุลเกม + กติกาย่อย §3.5** (ATTACK_IN_PROGRESS, buzzer-beater, ms เดียวกัน) — ยืนยันตอน playtest
+- **PvP ไม่มีเวลาต่อข้อ / จำนวนข้อ:** โจทย์รอบ Phase 4 ระบุไว้ แต่ GAME_DESIGN ไม่มีกติกานี้ (จบด้วย KO หรือ 90 วินาที) จึงไม่ได้เพิ่ม — ถ้าต้องการ ต้องกำหนดเวลาและบทลงโทษใน GAME_DESIGN ก่อน
+- **ค่าเวลา PvP §3.6** (ready 10s, countdown 3s, grace 10s) เป็นค่าตั้งต้น รอยืนยันตอน playtest
 - **Latency ใน PvP:** BLOCK window 600ms วัดจาก server clock — ประเมินหลัง playtest
 
 - **ชื่อตัวละครที่ยังไม่มั่นใจ:** `char-05` = ยักษ์วัดแจ้ง (ยักษ์ตัวขาวหน้าเขียว ถือกระบองทอง — อาจเป็นสหัสเดชะ) · `char-02` = ทศกัณฐ์ (ท่า combo มีหลายแขน) · แก้ได้ที่ `CHARACTER_INFO` ใน `apps/mobile/src/services/characters/catalog.ts` + `EXPECTED_NAMES` ใน `characters.test.ts`
@@ -126,6 +130,8 @@
 
 11. **2026-12-19** — เปลี่ยนชื่อ `char-10` จาก ผีปอบ / Phi Pop เป็น **ขุนช้าง / Khun Chang** ตามที่ผู้ใช้ยืนยัน (`catalog.ts` + `EXPECTED_NAMES`) · mobile 89/89, `pnpm typecheck` 4/4, mobile lint 0 problems
 
+12. **2026-12-19** — Phase 4 server: GAME_DESIGN §3.6 + ค่าคงที่ `PVP_*`, `game-core/pvpRoom.ts` + `pvpProtocol.ts`, module `game-room` (socket/service/queue/room/questions), Socket.io ย้ายจาก `server.ts` เป็น plugin ใน `app.ts`, devDependency `socket.io-client` · ไม่แตะ `apps/mobile` และ schema · ผลจริง: game-core 116/116, server 48/48 (17 ข้อเป็น integration ผ่าน socket จริง), mobile 89/89, `pnpm typecheck` 4/4 · smoke test `dist/server.js` + Postgres ด้วยค่า default: จับคู่ → KO 5 hit (160/220/300/360/440) แล้วลบ guest ทดสอบ 2 แถว · ไม่มี script lint ใน server/game-core/root (มีเฉพาะ mobile)
+
 ## Next Recommended Task
 
-ยืนยันชื่อ char-05 แล้ว Playtest จริงบน iPhone (เสียง SFX, haptics, ฟอนต์ไทย, ความลื่นของ loop 50ms) คู่กับ `pnpm dev:server` ผ่าน IP ใน LAN (ตั้งที่ ⚙️) และเคลียร์ดิสก์ + ติดตั้ง Build-Tools 37.0.0 / NDK 28.2.13676358 ให้ `android:doctor` ผ่าน แล้ว build Android ครั้งแรก — จากนั้นเริ่ม Phase 4: module `game-room` (Socket.io matchmaking + server-authoritative `submitAnswer`/`tick`) โดยใช้ guest JWT ที่แอปมีแล้วเป็น `auth.token`
+ต่อ mobile เข้ากับ PvP: เพิ่ม `socket.io-client` ใน `apps/mobile` (JS ล้วน), หน้าหาคู่ + โหมด online ใน `BattleScreen` โดยใช้ type จาก `game-core/pvpProtocol` และ `characterId` ที่เลือกไว้ → จากนั้นบันทึกผลลง `Match`/`MatchAnswer` · งานค้างจาก Phase 3: ยืนยันชื่อ char-05, playtest บน iPhone จริง (เสียง, haptics), ติดตั้ง Build-Tools 37.0.0 / NDK 28.2.13676358 แล้ว build Android ครั้งแรก

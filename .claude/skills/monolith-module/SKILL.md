@@ -27,17 +27,17 @@ module หนึ่งเรียกอีก module ได้ผ่าน **se
 
 1. สร้างไฟล์ตามโครงด้านบน (เฉพาะที่ต้องใช้)
 2. route เป็น Fastify plugin แล้ว register ใน `src/app.ts` พร้อม prefix `/api/<name>`
-3. socket handler register ใน `src/server.ts` ภายใน `io.on('connection')`
+3. socket handler อยู่ใน Fastify plugin `modules/<name>/<name>.socket.ts` แล้ว register ใน `src/app.ts` (ตัวอย่าง: `game-room.socket.ts`)
 4. ถ้าต้องเพิ่มตาราง → แก้ `prisma/schema.prisma` → `pnpm db:migrate` (ตั้งชื่อ migration ให้สื่อความหมาย)
 5. อัปเดต `docs/API_SOCKET_EVENTS.md` ทุกครั้งที่เพิ่ม/เปลี่ยน endpoint หรือ event
 6. `pnpm --filter @vocab-battle/server typecheck && pnpm --filter @vocab-battle/server test`
 
 ## กฎ Server-authoritative (โหมด PvP)
 
-- client ส่งได้แค่ **intent**: `answer:submit { matchId, questionId, choiceIndex }` — ห้ามรับ `damage`, `hp`, `combo`, `correct`, หรือ timestamp จาก client เป็นความจริง
-- server เป็นคนตรวจคำตอบ, จับเวลา (`answeredAtMs` จาก clock ของ server นับจากตอนส่ง `question:next`) และเรียก `@vocab-battle/game-core` เพื่อ resolve รอบ
-- server ไม่ส่งคำตอบที่ถูกไปกับ `question:next` (ส่งเฉพาะ choices)
-- state ของห้องที่กำลังเล่นเก็บใน memory ของ game-room (Map) แล้ว persist คำตอบ/แมตช์ลง Prisma (`MatchAnswer` 1 แถวต่อคำตอบ, `Match`)
+- client ส่งได้แค่ **intent**: `round:answer { matchId, questionId, choiceIndex }` — ห้ามรับ `damage`, `hp`, `combo`, `correct`, หรือ timestamp จาก client เป็นความจริง
+- server เป็นคนตรวจคำตอบ, จับเวลา (`answeredAtMs` จาก clock ของ server นับจากตอนส่ง `round:question`) และเรียก `@vocab-battle/game-core` เพื่อ resolve รอบ
+- server ไม่ส่งคำตอบที่ถูกไปกับ `round:question` (ส่งเฉพาะ choices)
+- state ของห้องที่กำลังเล่นเก็บใน memory ของ game-room (Map) (ยังไม่ทำ: persist คำตอบ/แมตช์ลง Prisma (`MatchAnswer` 1 แถวต่อคำตอบ, `Match`))
 - validate ทุก socket payload; ตรวจว่า socket เป็นสมาชิกห้องนั้นจริง; กันส่งซ้ำ (answer ซ้ำต่อคำถาม = ignore)
-- ใช้ Socket.io room ชื่อ `match:<matchId>`; broadcast `battle:resolve` / `battle:end` ไปที่ room
+- ส่งผ่าน `RoomTransport` ของ `GameRoom` (1 socket ต่อผู้ใช้ ไม่ใช้ Socket.io room); `round:result` / `match:end` ให้ผู้เล่นทั้งสองฝั่ง
 - เมื่อขยายหลาย instance ภายหลัง: ต้องใช้ Socket.io adapter (เช่น Redis) + sticky session — บันทึกเป็น ADR ก่อน

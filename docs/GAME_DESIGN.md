@@ -26,6 +26,9 @@
 | `BLOCK_DAMAGE_MULTIPLIER` | `0` | ตัวคูณดาเมจเมื่อเกิด `BLOCK` (`0` = กันหมด, เปลี่ยนเป็น `0.25` ได้หากอยากมี chip damage) |
 | `WRONG_LOCKOUT_MS` | `1200` | เวลาล็อกปุ่มเมื่อตอบผิด (กันกดมั่ว + โชว์เฉลยสั้นๆ) |
 | `HIT_STUN_MS` | `400` | เวลาแอนิเมชันชะงักเมื่อโดนโจมตี (ใช้ควบคุม UI) |
+| `PVP_READY_TIMEOUT_MS` | `10000` | Online PvP: เวลารอ `room:ready` ของทั้งสองฝั่งหลังจับคู่ |
+| `PVP_COUNTDOWN_MS` | `3000` | Online PvP: นับถอยหลังหลังพร้อมทั้งคู่ ก่อนเวลาแมตช์เริ่มเดิน |
+| `PVP_DISCONNECT_GRACE_MS` | `10000` | Online PvP: เวลาให้ผู้เล่นที่หลุดกลับเข้าห้องก่อนปรับแพ้ |
 
 ## 3. Formulas & State Rules
 
@@ -100,6 +103,22 @@ t0: A ตอบถูก ──► pendingHit(A) เปิด  [UI: A พุ่�
    - pendingHit ที่ `resolvesAtMs <= endsAt` → resolve ตามปกติก่อน
    - pendingHit ที่ยังชาร์จค้างตอนหมดเวลา (`resolvesAtMs > endsAt`) → **ลงเป็น HIT ที่ `endsAt` (buzzer-beater)** ก่อนตัดสินผล ถ้าทำให้ HP เหลือ 0 → ผลเป็น `KO`
 10. **ล็อกปุ่ม:** ผู้เล่นที่ `now < lockoutUntil` ส่งคำตอบไม่ได้ (`LOCKED_OUT`)
+
+### 3.6 Online PvP: วงจรชีวิตห้อง — ADR-012
+ใช้เฉพาะ Online PvP กติกาการต่อสู้ยังเป็น §3.1–§3.5 ทั้งหมด (ไม่มีเวลาต่อข้อ และไม่จำกัดจำนวนข้อ — จบด้วย KO หรือ `TIME_UP`)
+
+```text
+READY ──พร้อมทั้งคู่──► COUNTDOWN ──ครบ PVP_COUNTDOWN_MS──► PLAYING ──► ENDED
+  └─ไม่พร้อมทันเวลา / มีคนออก──► CANCELLED (ไม่มีผลแพ้ชนะ)
+```
+
+1. **READY:** รอ `PVP_READY_TIMEOUT_MS`; หมดเวลา, หลุด หรือกดออกช่วงนี้ → ยกเลิกห้อง ไม่มีใครแพ้
+2. **หลุดระหว่าง COUNTDOWN / PLAYING:** มีเวลา `PVP_DISCONNECT_GRACE_MS` ให้กลับมา **เวลาแมตช์ไม่หยุด** และอีกฝั่งโจมตีต่อได้
+   - กลับมาทัน → เล่นต่อจากสถานะปัจจุบัน (คำถามเดิมถ้ายังไม่ได้ตอบ)
+   - ไม่ทัน → อีกฝั่งชนะ (`reason: 'DISCONNECT'`)
+   - ไม่ทันและอีกฝั่งก็หลุดอยู่ → `DRAW` (`reason: 'ABANDONED'`)
+   - KO / `TIME_UP` ที่เกิดก่อนหรือพร้อมกับเวลาที่ grace หมด → ใช้ผลนั้นตามปกติ
+3. **กดออกระหว่าง COUNTDOWN / PLAYING:** แพ้ทันที (`reason: 'FORFEIT'`)
 
 ## 4. Vocabulary Difficulty Tiers & Distractor Rules
 | Level | เทียบระดับ | กลุ่มเป้าหมาย | ตัวอย่างคำ |

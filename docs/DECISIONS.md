@@ -93,3 +93,16 @@
 - **Context:** `node-linker=hoisted` (ADR-005) วาง `react-native`, `@react-native/gradle-plugin`, `@react-native/codegen` ไว้ที่ root `node_modules` แต่ `settings.gradle` และค่าเริ่มต้น `reactNativeDir`/`codegenDir` ของ React Native Gradle Plugin หาที่ `apps/mobile/node_modules` ทางเลือก: (A) แก้ path ใน `settings.gradle` + `app/build.gradle` (B) symlink ด้วยสคริปต์ (C) `postinstall`
 - **Decision:** เลือก (B) — `apps/mobile/scripts/android.mjs link-deps` รันซ้ำได้, แทนลิงก์ที่เสีย, ไม่แตะแพ็กเกจจริงที่ pnpm วางไว้เอง · script `android` เรียกให้อัตโนมัติ · ไม่ใช้ `postinstall` เพื่อไม่ให้กระทบการติดตั้งของ CI/iOS/server
 - **Consequences:** (+) ไฟล์ใน `android/` ตรงกับ template จึงอัปเกรด RN ง่าย · (−) clone ใหม่หรือลบ `node_modules` แล้วเปิดผ่าน Android Studio / `./gradlew` โดยตรง ต้องรัน `android:link-deps` เองก่อนหนึ่งครั้ง; ถ้า RN เพิ่ม path ใหม่ต้องเพิ่มใน `LINKED`
+
+## ADR-012: Socket.io PvP — ห้องเป็น pure state machine ใน game-core, ห้อง/คิวอยู่ใน memory ของ server
+
+- **Date:** 2026-12-19
+- **Status:** Accepted
+- **Context:** ต้องมี PvP แบบ server-authoritative (ADR-004) ที่จัดการ ready, การหลุด และ timer หลายตัวพร้อมกัน (hit window, lockout, หมดเวลา, grace) ซึ่งทดสอบยากถ้าผูกกับ socket และเวลาจริง; `GAME_DESIGN.md` เดิมไม่มีกติกาตอนผู้เล่นหลุด
+- **Decision:**
+  - วงจรห้องทั้งหมดเป็น reducer ใน `game-core/pvpRoom.ts` (รับ `nowMs`, ประมวลผล deadline ตามลำดับเวลาจริงแม้ timer ปลุกช้า); server มีแค่ clock, timer เดียวต่อห้อง, การสุ่มคำถาม และการส่งข้อความ
+  - type ของ event และตัวตรวจ payload อยู่ใน `game-core/pvpProtocol.ts` ใช้ร่วมกับ client; คำตอบ request/response ใช้ ack (เฉลยจึงไปถึงผู้ตอบคนเดียว)
+  - ชื่อ event ใช้ชุด `queue:* / room:* / round:* / match:* / opponent:*` แทนร่างเดิม (`question:next`, `battle:resolve` ฯลฯ) — `round:*` หมายถึงข้อของผู้เล่นแต่ละคน ไม่ใช่รอบร่วม
+  - 1 ผู้ใช้ = 1 socket (ตัวใหม่แทนตัวเดิม) และอยู่ได้ในคิวหรือห้องเดียว; หลุดกลางแมตช์มี grace 10 วินาทีโดยเวลาไม่หยุด (GAME_DESIGN §3.6)
+  - โหลดคลังคำตอนเข้าคิว cache 60 วินาที; DB ล้ม = ใช้ชุดล่าสุดที่โหลดได้, ไม่เคยโหลดได้ = `VOCAB_UNAVAILABLE`
+- **Consequences:** (+) กติกาและ edge case ของเวลาทดสอบได้แบบ deterministic, mobile ใช้ type เดียวกันได้ทันที · (−) server restart = แมตช์ที่เล่นอยู่หาย; ขยายเกิน 1 instance ต้องมี ADR ใหม่ (adapter + sticky session + ที่เก็บห้อง/คิว); ยังไม่บันทึกผลลง DB; คิวเป็น FIFO ไม่ดู rating

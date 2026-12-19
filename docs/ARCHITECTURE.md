@@ -69,26 +69,39 @@ MatchEvent: ATTACK_PENDING · HIT · BLOCK · WRONG · ANSWER_REJECTED · MATCH_
 
 ```text
  Client A                     Server (game-room)                         Client B
-    │ ◄── question:next (A) ───── เลือกคำตาม A.currentLevel                    │
-    │                             ──── question:next (B) ──────────────────────►│
-    │ ── answer:submit ─────────► ตรวจคำตอบ (server clock = nowMs)               │
+    │ ◄── round:question (A) ─── เลือกคำตาม A.currentLevel                    │
+    │                             ──── round:question (B) ─────────────────────►│
+    │ ── round:answer ──────────► ตรวจคำตอบ (server clock = nowMs)               │
     │                             submitAnswer() → ATTACK_PENDING               │
-    │ ◄── attack:pending ──────── broadcast ───────── attack:pending ──────────►│  A พุ่งเข้าไป (600ms)
+    │ ◄── round:pending ───────── broadcast ───────── round:pending ───────────►│  A พุ่งเข้าไป (600ms)
     │                                                                           │
     │        กรณี 1: B ตอบถูกภายใน 600ms                                        │
-    │                             ◄──────────────────────── answer:submit ──────│
-    │ ◄── battle:resolve(BLOCK) ─ submitAnswer() → BLOCK ── battle:resolve ────►│  ปะทะกลางทาง
+    │                             ◄──────────────────────── round:answer ───────│
+    │ ◄── round:result(BLOCK) ─── submitAnswer() → BLOCK ── round:result ──────►│  ปะทะกลางทาง
     │                                                                           │
     │        กรณี 2: ครบ 600ms ไม่มีใคร block                                   │
-    │ ◄── battle:resolve(HIT) ─── tick() → HIT (+MATCH_END ถ้า KO) ────────────►│  ดาเมจถึงตัว
-    │ ◄── question:next (A) ───── ออกคำถามข้อถัดไปของ A หลัง resolve             │
+    │ ◄── round:result(HIT) ───── tick() → HIT (+MATCH_END ถ้า KO) ────────────►│  ดาเมจถึงตัว
+    │ ◄── round:question (A) ─── ออกคำถามข้อถัดไปของ A หลัง resolve             │
 ```
 
-1. server ออก `question:next` ให้แต่ละฝั่งแยกกัน ตาม `currentLevel` ของฝั่งนั้น (สร้างตัวเลือกด้วย `pickDistractors` + `buildChoices` และไม่ส่งเฉลย)
-2. client ส่ง `answer:submit` (เฉพาะ `choiceIndex`) → server ตรวจถูก/ผิด แล้วเรียก `submitAnswer` ด้วย clock ของ server
-3. ตอบถูก → `attack:pending` broadcast ทั้งห้อง; ตอบผิด → `answer:result` (เฉลย + lockout) แล้วออกคำถามใหม่หลัง `lockoutUntil`
-4. `tick` ที่ `resolvesAtMs` → `battle:resolve` (`HIT`) หรือคำตอบถูกของอีกฝั่งใน window → `battle:resolve` (`BLOCK`)
-5. KO หรือ `endsAtMs` → `battle:end` แล้วบันทึกผลลง PostgreSQL
+1. server ออก `round:question` ให้แต่ละฝั่งแยกกัน ตาม `currentLevel` ของฝั่งนั้น (สร้างตัวเลือกด้วย `pickDistractors` + `buildChoices` และไม่ส่งเฉลย)
+2. client ส่ง `round:answer` (เฉพาะ `choiceIndex`) → server ตรวจถูก/ผิด แล้วเรียก `submitAnswer` ด้วย clock ของ server
+3. ตอบถูก → `round:pending` broadcast ทั้งห้อง; ตอบผิด → ack (เฉลย + lockout) แล้วออกคำถามใหม่หลัง `lockoutUntil`
+4. `tick` ที่ `resolvesAtMs` → `round:result` (`HIT`) หรือคำตอบถูกของอีกฝั่งใน window → `round:result` (`BLOCK`)
+5. KO หรือ `endsAtMs` → `match:end` (การบันทึกผลลง PostgreSQL ยังไม่ได้ทำ)
+
+### โครงของ PvP (ADR-012)
+
+```text
+game-core/pvpRoom.ts       pure state machine ของห้อง (ready, countdown, คำถาม, หลุด/ออก) ครอบ match.ts
+game-core/pvpProtocol.ts   type ของ event, ตัวตรวจ payload, ตัดข้อมูลลับออกจาก state/คำถาม
+server/modules/game-room/
+  game-room.socket.ts      Fastify plugin: Socket.io, JWT, ack, 1 socket ต่อผู้ใช้
+  game-room.service.ts     คิว + ทะเบียนห้อง (ผู้ใช้อยู่ได้ที่เดียว)
+  game-room.queue.ts       คิว FIFO
+  game-room.room.ts        clock + timer ของห้อง, แปลง event ของ game-core เป็นข้อความ
+  game-room.questions.ts   cache คลังคำ + เลือกคำถามไม่ซ้ำ
+```
 
 ## Mobile offline vocab
 

@@ -7,3 +7,5 @@ export * from './match';
 export * from './rng';
 export * from './choices';
 export * from './question';
+export * from './pvpRoom';
+export * from './pvpProtocol';
