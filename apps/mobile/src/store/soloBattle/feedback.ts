@@ -1,4 +1,4 @@
-import { HIT_STUN_MS, type MatchEvent, type PlayerSide } from '@vocab-battle/game-core';
+import { HIT_STUN_MS, type MatchEvent, type PlayerSide, type PvpResult } from '@vocab-battle/game-core';
 
 /**
  * แปลง game-core events → feedback บนจอ (pure) — ใช้ร่วมกับ hook `useBattleFeedback`
@@ -16,6 +16,31 @@ export interface FeedbackSink {
 }
 
 export const noopFeedbackSink: FeedbackSink = { onCue: () => {} };
+
+/**
+ * ส่วนของ event ที่ feedback ใช้ — `MatchEvent` ของ game-core (Solo) ใส่ได้ตรง ๆ
+ * ส่วน PvP สร้างจากข้อความของ server (store/pvpBattle)
+ */
+export type FeedbackEvent =
+  | { type: 'ATTACK_PENDING'; attacker: PlayerSide }
+  | {
+      type: 'HIT';
+      attacker: PlayerSide;
+      defender: PlayerSide;
+      damage: number;
+      label: string;
+      comboCount: number;
+      defenderHp: number;
+    }
+  | { type: 'BLOCK'; attacker: PlayerSide; blocker: PlayerSide; damage: Record<PlayerSide, number> }
+  | { type: 'WRONG'; side: PlayerSide }
+  | { type: 'ANSWER_REJECTED' }
+  | { type: 'MATCH_END'; result: PvpResult };
+
+export interface LoggedFeedbackEvent {
+  seq: number;
+  event: FeedbackEvent;
+}
 
 export type PopupTone = 'damage' | 'block' | 'combo' | 'wrong';
 
@@ -49,7 +74,7 @@ export function hitLabelText(label: string, comboCount: number): string {
   return comboCount >= 2 ? `${label} COMBO` : label;
 }
 
-export function feedbackForEvent(e: MatchEvent, viewer: PlayerSide = 'p1'): FeedbackEffect {
+export function feedbackForEvent(e: FeedbackEvent | MatchEvent, viewer: PlayerSide = 'p1'): FeedbackEffect {
   switch (e.type) {
     case 'ATTACK_PENDING':
       return { cues: ['charge'], popups: [], anims: { [e.attacker]: 'charging' } };

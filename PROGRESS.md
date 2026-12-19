@@ -1,6 +1,6 @@
 # PROGRESS
 
-- **Current Phase:** Phase 4 Online PvP — ฝั่ง `game-core` + `apps/server` เสร็จแล้ว (คิว, ห้อง, reconnect), ยังไม่ได้ต่อ mobile · Phase 3 เหลือ playtest และ Android build
+- **Current Phase:** Phase 4 Online PvP — server + mobile client เล่นกันได้แล้ว (ทดสอบบน iOS Simulator), เหลือบันทึกผลแมตช์ + rate limit + ทดสอบเครื่องจริง 2 เครื่อง · Phase 3 เหลือ playtest และ Android build
 - **Last Updated:** 2026-12-19
 
 > อ่านไฟล์นี้ทุกครั้งที่เริ่ม session และอัปเดตตอนจบ (ดู skill `session-progress-sync`)
@@ -77,7 +77,8 @@
 - [x] Ready timeout, reconnect ภายใน grace 10 วินาที, ปรับแพ้เมื่อหลุด/ออก
 - [ ] บันทึกผลลง `Match` / `MatchAnswer` (module `match`)
 - [ ] Rate limit ของ socket events ก่อนเปิด public
-- [ ] Mobile client เชื่อม socket
+- [x] Mobile client: เลือกโหมด Solo / PvP, หาคู่, ready, countdown 3 วิ, ต่อสู้, resume, ออกกลางแมตช์ (`services/pvp`, `store/pvpBattle`, `hooks/usePvpBattle`, `screens/PvpScreen`)
+- [ ] ทดสอบ PvP บนเครื่องจริง 2 เครื่องผ่าน LAN (รวมสลับแอปไป background / เปลี่ยน Wi-Fi)
 
 ## Phase 5 — Web (`apps/web`, Next.js)
 
@@ -132,6 +133,8 @@
 
 12. **2026-12-19** — Phase 4 server: GAME_DESIGN §3.6 + ค่าคงที่ `PVP_*`, `game-core/pvpRoom.ts` + `pvpProtocol.ts`, module `game-room` (socket/service/queue/room/questions), Socket.io ย้ายจาก `server.ts` เป็น plugin ใน `app.ts`, devDependency `socket.io-client` · ไม่แตะ `apps/mobile` และ schema · ผลจริง: game-core 116/116, server 48/48 (17 ข้อเป็น integration ผ่าน socket จริง), mobile 89/89, `pnpm typecheck` 4/4 · smoke test `dist/server.js` + Postgres ด้วยค่า default: จับคู่ → KO 5 hit (160/220/300/360/440) แล้วลบ guest ทดสอบ 2 แถว · ไม่มี script lint ใน server/game-core/root (มีเฉพาะ mobile)
 
+13. **2026-12-19** — Phase 4 mobile client: dependency ใหม่ตัวเดียว `socket.io-client` 4.8.4 (JS ล้วน) · HP/ดาเมจ/ผลแพ้ชนะมาจาก event ทั้งหมด client ส่งแค่ `choiceIndex` · ผู้เล่นอยู่ฝั่งซ้ายเสมอ (กลับด้านใน reducer เมื่อ server ให้เป็น p2) · แยก `BattleField` / `ResultCard` ใช้ร่วมกับ Solo · ผลจริง: mobile 120/120 (ใหม่ 31), `pnpm typecheck` 4/4, mobile lint 0 problems, `android:bundle-check` ผ่าน (sprite 72/72) · E2E ด้วย session ของ mobile 2 ตัวกับ server + Postgres จริง (KO, WRONG, หลุดแล้ว resume ข้อเดิม, rematch, forfeit) ผ่าน · ดูหน้าจอบน iOS Simulator ตั้งแต่หาคู่จนจบแมตช์โดยให้โค้ดชั่วคราวกดแทน (คืนค่าแล้ว) · ยังไม่ได้ทดสอบ: การแตะจริง, เครื่องจริง, Android build · ไม่แตะ `android/`, game-core, server, GAME_DESIGN
+
 ## Next Recommended Task
 
-ต่อ mobile เข้ากับ PvP: เพิ่ม `socket.io-client` ใน `apps/mobile` (JS ล้วน), หน้าหาคู่ + โหมด online ใน `BattleScreen` โดยใช้ type จาก `game-core/pvpProtocol` และ `characterId` ที่เลือกไว้ → จากนั้นบันทึกผลลง `Match`/`MatchAnswer` · งานค้างจาก Phase 3: ยืนยันชื่อ char-05, playtest บน iPhone จริง (เสียง, haptics), ติดตั้ง Build-Tools 37.0.0 / NDK 28.2.13676358 แล้ว build Android ครั้งแรก
+ทดสอบ PvP บนเครื่องจริง 2 เครื่องผ่าน LAN แล้วทำ module `match` บน server: บันทึกผล PvP ลง `Match`/`MatchAnswer` + rate limit ของ socket events · งานค้างจาก Phase 3: ยืนยันชื่อ char-05, playtest บน iPhone จริง (เสียง, haptics), ติดตั้ง Build-Tools 37.0.0 / NDK 28.2.13676358 แล้ว build Android ครั้งแรก

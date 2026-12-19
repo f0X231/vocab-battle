@@ -46,6 +46,9 @@ importers:
       react-native-sound:
         specifier: 0.13.0
         version: 0.13.0(patch_hash=462c0f8cd8d4f0e3ae526183ad91525ab34325940e8cd6442e0c9fbf5061b67d)(react-native@0.89.1(@babel/core@7.29.20)(@react-native-community/cli@21.1.2(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.20))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
+      socket.io-client:
+        specifier: ^4.8.4
+        version: 4.8.4
     devDependencies:
       '@babel/core':
         specifier: ^7.25.2

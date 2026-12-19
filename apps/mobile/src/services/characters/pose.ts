@@ -1,4 +1,4 @@
-import type { MatchResult, PlayerSide } from '@vocab-battle/game-core';
+import type { PlayerSide, PvpResult } from '@vocab-battle/game-core';
 import type { FighterAnim } from '../../store/soloBattle';
 import type { CharacterPose } from './catalog';
 
@@ -6,7 +6,7 @@ import type { CharacterPose } from './catalog';
 export type FighterOutcome = 'win' | 'lose' | 'draw' | null;
 
 /** ผลแมตช์ (game-core) → ผลจากมุมของฝั่ง `side` */
-export function fighterOutcome(result: MatchResult | null, side: PlayerSide): FighterOutcome {
+export function fighterOutcome(result: PvpResult | null, side: PlayerSide): FighterOutcome {
   if (!result) return null;
   if (result.outcome === 'DRAW') return 'draw';
   return result.winner === side ? 'win' : 'lose';

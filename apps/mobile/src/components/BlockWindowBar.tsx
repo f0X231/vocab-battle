@@ -7,7 +7,11 @@ import { colors, sideColor } from '../theme';
  * แถบนับถอยหลังของ Pending Hit Window (BLOCK_WINDOW_MS) — GAME_DESIGN §3.5
  * ฝั่งที่ถูกโจมตีตอบถูกก่อนแถบหมด = BLOCK
  */
-export function BlockWindowBar({ pending, now, viewer }: { pending: PendingHit | null; now: number; viewer: PlayerSide }) {
+export function BlockWindowBar({ pending, now, viewer }: {
+  pending: Pick<PendingHit, 'attacker' | 'startedAtMs' | 'resolvesAtMs'> | null;
+  now: number;
+  viewer: PlayerSide;
+}) {
   if (!pending) return <View style={styles.placeholder} />;
   const total = pending.resolvesAtMs - pending.startedAtMs;
   const left = Math.max(0, pending.resolvesAtMs - now);

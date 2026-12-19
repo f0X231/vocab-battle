@@ -6,7 +6,7 @@ import {
   noopFeedbackSink,
   type FeedbackSink,
   type FighterAnim,
-  type LoggedEvent,
+  type LoggedFeedbackEvent,
   type Popup,
 } from '../store/soloBattle';
 
@@ -24,8 +24,8 @@ export const POPUP_TTL_MS = 900;
  * อ่าน event log ของแมตช์ (ตาม seq) → popups (-160 / BLOCK / 2 HIT COMBO / MISS) + สถานะแอนิเมชันของแต่ละฝั่ง
  */
 export function useBattleFeedback(
-  log: readonly LoggedEvent[],
-  /** เปลี่ยนค่าเมื่อเริ่มแมตช์ใหม่ (เช่น match.startedAtMs) → ล้าง feedback และเริ่มนับ seq ใหม่ */
+  log: readonly LoggedFeedbackEvent[],
+  /** เปลี่ยนค่าเมื่อเริ่มแมตช์ใหม่ (เช่น match.startedAtMs, PvP: logKey) → ล้าง feedback และเริ่มนับ seq ใหม่ */
   resetKey: number,
   viewer: PlayerSide = 'p1',
   sink: FeedbackSink = noopFeedbackSink,
