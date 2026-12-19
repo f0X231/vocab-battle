@@ -30,7 +30,7 @@ const EXPECTED_NAMES: [string, string, string][] = [
   ['char-07', 'Krasue', 'กระสือ'],
   ['char-08', 'Mermaid', 'นางเงือก'],
   ['char-09', 'Phi Pret', 'เปรต'],
-  ['char-10', 'Phi Pop', 'ผีปอบ'],
+  ['char-10', 'Khun Chang', 'ขุนช้าง'],
   ['char-11', 'Mae Nak', 'แม่นาค'],
   ['char-12', 'Phaya Nak', 'พญานาค'],
 ];

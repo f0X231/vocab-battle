@@ -57,7 +57,7 @@ const CHARACTER_INFO: Record<CharacterId, CharacterInfo> = {
   'char-07': { nameEn: 'Krasue', nameTh: 'กระสือ', floating: { height: 0.14, groundedPoses: ['lose'] } },
   'char-08': { nameEn: 'Mermaid', nameTh: 'นางเงือก' },
   'char-09': { nameEn: 'Phi Pret', nameTh: 'เปรต' },
-  'char-10': { nameEn: 'Phi Pop', nameTh: 'ผีปอบ' },
+  'char-10': { nameEn: 'Khun Chang', nameTh: 'ขุนช้าง' },
   'char-11': { nameEn: 'Mae Nak', nameTh: 'แม่นาค' },
   'char-12': { nameEn: 'Phaya Nak', nameTh: 'พญานาค' },
 };

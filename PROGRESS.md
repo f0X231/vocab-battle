@@ -65,7 +65,7 @@
 - [ ] คลังคำ offline ด้วย OP-SQLite + settings ด้วย MMKV
 - [x] โครง Rive: `components/fighter/` (`FighterAvatar` รับ `side` + `animState`, `CharacterStage`, `riveContract.ts` = artboard/state machine/input) — placeholder emoji + Animated (native driver)
 - [x] ตัวละคร sprite PNG 12 ตัว × 6 ท่า (ADR-010): `services/characters` (registry + `resolveCharacterPose` + MMKV `character.selectedId`), `scripts/generate-sprites.mjs`, `FighterAvatar` แสดงภาพจริง (p2 พลิก, เท้าชิดพื้นตาม `bottomPad`, preload 6 ท่า), `CharacterPickerModal` (grid 3 คอลัมน์), Bot สุ่มตัวไม่ซ้ำผู้เล่น — ตรวจบน iPhone 17 Pro Simulator (สนาม + หน้าจบเกม) แล้ว; **ยังไม่ได้แตะเลือกตัวละครบน Simulator** (ทดสอบผ่าน jest)
-- [x] ชื่อตัวละครตรงกับภาพ (ตรวจทุกท่า) + กระสือ (`char-07`) ลอยเหนือพื้น (`floating` ใน catalog) — ยังรอผู้ใช้ยืนยัน char-05 / char-10 (ดู Blockers)
+- [x] ชื่อตัวละครตรงกับภาพ (ตรวจทุกท่า) + กระสือ (`char-07`) ลอยเหนือพื้น (`floating` ใน catalog) — `char-10` = ขุนช้าง (ผู้ใช้ยืนยัน 2026-12-19), ยังรอยืนยัน char-05 (ดู Blockers)
 - [ ] Rive character จริง (ต้องมีไฟล์ `.riv` + ตรวจ `rive-react-native` กับ New Architecture)
 - [x] SFX (`react-native-sound` + `.wav` สังเคราะห์ 8 ไฟล์) + Haptics (`react-native-haptic-feedback`) + ปุ่ม Mute — **ยังไม่ได้ยินเสียง/รู้สึกสั่นจริง** (Simulator ไม่สั่น; ไม่ได้ฟังเสียงระหว่างทดสอบ)
 
@@ -99,7 +99,7 @@
 - **ตัวเลขสมดุลเกม + กติกาย่อย §3.5** (ATTACK_IN_PROGRESS, buzzer-beater, ms เดียวกัน) — ยืนยันตอน playtest
 - **Latency ใน PvP:** BLOCK window 600ms วัดจาก server clock — ประเมินหลัง playtest
 
-- **ชื่อตัวละครที่ยังไม่มั่นใจ:** `char-05` = ยักษ์วัดแจ้ง (ยักษ์ตัวขาวหน้าเขียว ถือกระบองทอง — อาจเป็นสหัสเดชะ), `char-10` = ผีปอบ (ชายพุงพลุ้ยหัวล้าน ไม่มีสัญลักษณ์ชัด — เดาจากธีมผีไทย) · `char-02` = ทศกัณฐ์ (ท่า combo มีหลายแขน) · แก้ได้ที่ `CHARACTER_INFO` ใน `apps/mobile/src/services/characters/catalog.ts` + `EXPECTED_NAMES` ใน `characters.test.ts`
+- **ชื่อตัวละครที่ยังไม่มั่นใจ:** `char-05` = ยักษ์วัดแจ้ง (ยักษ์ตัวขาวหน้าเขียว ถือกระบองทอง — อาจเป็นสหัสเดชะ) · `char-02` = ทศกัณฐ์ (ท่า combo มีหลายแขน) · แก้ได้ที่ `CHARACTER_INFO` ใน `apps/mobile/src/services/characters/catalog.ts` + `EXPECTED_NAMES` ใน `characters.test.ts`
 - **ภาพตัวละคร 1.5 MB (12 ตัว)** — ถึง 24 ตัวราว 3 MB; พิจารณา WebP/ลดขนาดภายหลัง
 
 ## Session Log
@@ -124,6 +124,8 @@
 
 10. **2026-12-19** — Android readiness (ไม่แตะ game-core/server/GAME_DESIGN/`android/`, ไม่มี package ใหม่): symlink `apps/mobile/node_modules/react-native` ที่ทำมือไว้ชี้ผิด (ไป `apps/node_modules`) และ `@react-native/codegen` ไม่มี → `scripts/android.mjs link-deps` ซ่อมให้ รันซ้ำได้ และลิงก์อยู่รอดหลัง `pnpm install` · script `android` เรียก link-deps ให้ก่อนเสมอ · ตรวจแล้วไม่ต้องแก้ manifest: RN Gradle Plugin ตั้ง `usesCleartextTraffic` = true (debug) / false (release) และ debug manifest ของ RN มี `ACCESS_LOCAL_NETWORK` (Android 17) · API ใช้พอร์ต **4000** (ไม่ใช่ 3000) · ผลจริง: game-core 76/76, mobile 89/89, server 25/25, `pnpm typecheck` 4/4, mobile lint 0 problems, Metro bundle Android 2,031,779 bytes + sprite 72/72 · `android:reverse` ทดสอบกับ adb จำลองเท่านั้น · **ยังไม่ได้:** build APK, รันบน emulator/เครื่องจริง
 
+11. **2026-12-19** — เปลี่ยนชื่อ `char-10` จาก ผีปอบ / Phi Pop เป็น **ขุนช้าง / Khun Chang** ตามที่ผู้ใช้ยืนยัน (`catalog.ts` + `EXPECTED_NAMES`) · mobile 89/89, `pnpm typecheck` 4/4, mobile lint 0 problems
+
 ## Next Recommended Task
 
-ยืนยันชื่อ char-05 / char-10 แล้ว Playtest จริงบน iPhone (เสียง SFX, haptics, ฟอนต์ไทย, ความลื่นของ loop 50ms) คู่กับ `pnpm dev:server` ผ่าน IP ใน LAN (ตั้งที่ ⚙️) และเคลียร์ดิสก์ + ติดตั้ง Build-Tools 37.0.0 / NDK 28.2.13676358 ให้ `android:doctor` ผ่าน แล้ว build Android ครั้งแรก — จากนั้นเริ่ม Phase 4: module `game-room` (Socket.io matchmaking + server-authoritative `submitAnswer`/`tick`) โดยใช้ guest JWT ที่แอปมีแล้วเป็น `auth.token`
+ยืนยันชื่อ char-05 แล้ว Playtest จริงบน iPhone (เสียง SFX, haptics, ฟอนต์ไทย, ความลื่นของ loop 50ms) คู่กับ `pnpm dev:server` ผ่าน IP ใน LAN (ตั้งที่ ⚙️) และเคลียร์ดิสก์ + ติดตั้ง Build-Tools 37.0.0 / NDK 28.2.13676358 ให้ `android:doctor` ผ่าน แล้ว build Android ครั้งแรก — จากนั้นเริ่ม Phase 4: module `game-room` (Socket.io matchmaking + server-authoritative `submitAnswer`/`tick`) โดยใช้ guest JWT ที่แอปมีแล้วเป็น `auth.token`
