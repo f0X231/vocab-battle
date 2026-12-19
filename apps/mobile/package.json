@@ -3,7 +3,11 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
-    "android": "react-native run-android",
+    "android": "node scripts/android.mjs link-deps && react-native run-android",
+    "android:link-deps": "node scripts/android.mjs link-deps",
+    "android:doctor": "node scripts/android.mjs doctor",
+    "android:reverse": "node scripts/android.mjs reverse",
+    "android:bundle-check": "node scripts/android.mjs bundle-check",
     "ios": "react-native run-ios",
     "ios:clear-prebuild-caches": "rm -rf $HOME/Library/Caches/ReactNative",
     "lint": "eslint .",

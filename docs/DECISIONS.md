@@ -85,3 +85,11 @@
 - **Context:** มีภาพตัวละครชุดแรก 12 ตัว × 6 ท่า (`idle/attack/combo/hurt/win/lose`, PNG 200×200 RGBA พื้นโปร่งใส) แต่ยังไม่มีไฟล์ `.riv`; ต้องไม่เพิ่ม native package (ไม่ต้อง `pod install` ใหม่) และต้องขยายเป็น 18–24 ตัวได้ง่าย; ภาพแต่ละท่ามีช่องว่างโปร่งใสใต้เท้าไม่เท่ากัน (18–38% ของความสูง)
 - **Decision:** ใช้ built-in `Image` + `Animated` · `scripts/generate-sprites.mjs` ตรวจไฟล์ (ชื่อ pattern, ครบ 6 ท่า, RGBA, มุมโปร่งใส) แล้วสร้าง `src/services/characters/sprites.generated.ts` (static `require()` + `bottomPad` ต่อท่า) · ชื่อ/ทิศทางตัวละครอยู่ที่ `catalog.ts` (`Record<CharacterId, …>` บังคับให้ครบ) · `resolveCharacterPose` (pure) แปลง `FighterAnim` + combo ของ HIT event + ผลแมตช์ → ท่า; `charging`/`block` ใช้ภาพ `idle` + เอฟเฟกต์ Animated · ตัวละครที่เลือกเก็บใน MMKV คีย์ `character.selectedId` · `FighterAnim` และ `riveContract.ts` ไม่เปลี่ยน
 - **Consequences:** (+) ไม่มี native dependency ใหม่, เพิ่มตัวละคร = วางไฟล์ + รันสคริปต์ + ใส่ชื่อ, เท้าแตะพื้นทุกท่า · (−) ภาพ 72 ไฟล์ (~1.5 MB) ฝังในแอป — ถ้าถึง 24 ตัว (~3 MB) ควรพิจารณา WebP/ลดขนาด หรือดาวน์โหลดตามต้องการ; ต้องรัน `sprites:generate` ทุกครั้งที่เปลี่ยนไฟล์ภาพ (ลืม = `bottomPad` เก่า)
+
+## ADR-011: Symlink แพ็กเกจ React Native ให้ Gradle ด้วยสคริปต์ แทนการแก้ไฟล์ใน `android/`
+
+- **Date:** 2026-12-19
+- **Status:** Accepted
+- **Context:** `node-linker=hoisted` (ADR-005) วาง `react-native`, `@react-native/gradle-plugin`, `@react-native/codegen` ไว้ที่ root `node_modules` แต่ `settings.gradle` และค่าเริ่มต้น `reactNativeDir`/`codegenDir` ของ React Native Gradle Plugin หาที่ `apps/mobile/node_modules` ทางเลือก: (A) แก้ path ใน `settings.gradle` + `app/build.gradle` (B) symlink ด้วยสคริปต์ (C) `postinstall`
+- **Decision:** เลือก (B) — `apps/mobile/scripts/android.mjs link-deps` รันซ้ำได้, แทนลิงก์ที่เสีย, ไม่แตะแพ็กเกจจริงที่ pnpm วางไว้เอง · script `android` เรียกให้อัตโนมัติ · ไม่ใช้ `postinstall` เพื่อไม่ให้กระทบการติดตั้งของ CI/iOS/server
+- **Consequences:** (+) ไฟล์ใน `android/` ตรงกับ template จึงอัปเกรด RN ง่าย · (−) clone ใหม่หรือลบ `node_modules` แล้วเปิดผ่าน Android Studio / `./gradlew` โดยตรง ต้องรัน `android:link-deps` เองก่อนหนึ่งครั้ง; ถ้า RN เพิ่ม path ใหม่ต้องเพิ่มใน `LINKED`

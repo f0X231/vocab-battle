@@ -101,9 +101,23 @@ pnpm db:up && pnpm dev:server                        # (ไม่บังคั
 cd apps/mobile/ios && bundle exec pod install && cd ../../..   # เครื่องนี้ใช้ /usr/bin/bundle (system Ruby) ที่ติดตั้ง gems ไว้แล้ว
 pnpm --filter @vocab-battle/mobile ios
 
-# Android: ต้องมี JDK 17+ (JAVA_HOME) และ ANDROID_HOME=~/Library/Android/sdk (+ platform-tools ใน PATH)
-pnpm --filter @vocab-battle/mobile android
+# Android: ต้องมี JDK 17+, ANDROID_HOME, SDK Platform 37, Build-Tools 37.0.0, NDK 28.2.13676358
+pnpm --filter @vocab-battle/mobile android:doctor        # ตรวจ toolchain / symlink / device / server
+pnpm --filter @vocab-battle/mobile android               # link-deps + build + ติดตั้งลง emulator/เครื่อง
+pnpm --filter @vocab-battle/mobile android:reverse       # ต่อพอร์ต 4000 (API) + 8081 (Metro) ผ่าน adb
+pnpm --filter @vocab-battle/mobile android:bundle-check  # ตรวจ JS bundle + sprite โดยไม่ต้องมี SDK
 ```
+
+Android ต่อ `apps/server` ได้ 3 แบบ:
+
+| อุปกรณ์ | API URL ในแอป (⚙️) | ต้องทำเพิ่ม |
+|---|---|---|
+| Emulator | ค่าเริ่มต้น `http://10.0.2.2:4000` | — |
+| เครื่องจริงผ่าน USB | `http://127.0.0.1:4000` | `android:reverse` (ทำใหม่ทุกครั้งที่เสียบสาย/รีสตาร์ต) |
+| เครื่องจริงผ่าน Wi-Fi | `http://<IP ของ Mac>:4000` | อยู่วง LAN เดียวกัน; Android 17 ขึ้นไปต้องกดอนุญาต local network |
+
+HTTP ธรรมดาใช้ได้เฉพาะ debug build — release build ต้องใช้ HTTPS
+ถ้า clone ใหม่แล้วจะเปิดด้วย Android Studio หรือ `./gradlew` โดยตรง ให้รัน `android:link-deps` ก่อนหนึ่งครั้ง (ADR-011)
 
 รายละเอียดเพิ่มเติม: `.claude/skills/rn-bare-monorepo/SKILL.md`
 

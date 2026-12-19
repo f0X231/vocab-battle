@@ -1,7 +1,7 @@
 # PROGRESS
 
 - **Current Phase:** Phase 3 Mobile MVP — Solo vs Bot เล่นบน iOS Simulator ได้, เชื่อม Guest Auth + Vocab Pack (cache/fallback), SFX/Haptics, ตัวละคร sprite 12 ตัว + หน้าเลือกตัวละคร
-- **Last Updated:** 2026-12-18
+- **Last Updated:** 2026-12-19
 
 > อ่านไฟล์นี้ทุกครั้งที่เริ่ม session และอัปเดตตอนจบ (ดู skill `session-progress-sync`)
 
@@ -58,6 +58,8 @@
 - [x] Build native + รันบน iOS Simulator (`pod install` + `xcodebuild` Debug iphonesimulator ผ่าน, ติดตั้ง/เปิดด้วย `simctl` แล้ว) — Android ยังไม่ได้ build
 - [x] หน้าจบเกม: แถว 1 เลือกความยาก EASY/NORMAL/HARD (แค่เลือก), แถว 2 `Play Again` เต็มความกว้าง — ตรวจบน iPhone 17 Pro Simulator แล้ว
 - [x] เชื่อม `POST /api/auth/guest` + `GET /api/vocab/pack` (deviceId/nickname/session ใน MMKV, cache pack + version, fallback cached → bundled) + StatusStrip/SettingsSheet (ตั้ง API URL, Login, Sync, เสียง/สั่น) — ทดสอบกับ server จริงบน Simulator: live ✅, ปิด server แล้วเปิดแอปใหม่ = cached ✅
+- [x] Android readiness: `scripts/android.mjs` (`android:link-deps` / `android:doctor` / `android:reverse` / `android:bundle-check`, ADR-011) — symlink ครบ, Metro bundle Android มี sprite 72/72, ไม่มีไฟล์ค้างใน `android/app/src/main`
+- [ ] Build + รันบน Android จริง (รอ Build-Tools 37.0.0 + NDK 28.2 + พื้นที่ดิสก์ — ดู Blockers)
 - [ ] ย้าย cache คลังคำไป OP-SQLite (เมื่อคลังคำใหญ่ — ตอนนี้ JSON ใน MMKV, ADR-009)
 - [ ] Local Split-screen 2 ผู้เล่น
 - [ ] คลังคำ offline ด้วย OP-SQLite + settings ด้วย MMKV
@@ -86,7 +88,7 @@
 - **iOS build (เครื่องนี้):** ใช้ได้แล้ว — CocoaPods 1.15.2 อยู่ใน `apps/mobile/vendor/bundle` รันด้วย `/usr/bin/bundle exec pod install` (system Ruby 2.6); `bundle` ของ Homebrew Ruby 4.0 ยังไม่มี gems ชุดนี้
 - **`react-native-sound` 0.13.0 patch:** podspec ไม่ link `AVFoundation` → แก้ด้วย `patches/react-native-sound@0.13.0.patch` (ADR-009) ต้องตรวจอีกครั้งเมื่ออัปเวอร์ชัน
 - **Guest JWT เก็บใน MMKV ไม่เข้ารหัส** — ย้ายไป Keychain/Keystore ก่อนมีบัญชีจริง/เปิด public
-- **Android build (เครื่องนี้):** **ไม่มี Java** ใน PATH (Android Studio มี JBR = OpenJDK 25 ใน `/Applications/Android Studio.app/Contents/jbr/Contents/Home`), `ANDROID_HOME` ไม่ได้ตั้ง (SDK อยู่ที่ `~/Library/Android/sdk`), ไม่มี `adb` ใน PATH; template ต้องการ compileSdk/build-tools **37** + NDK 28.2 แต่ SDK มีถึง 36.1 และยังไม่มี NDK (Gradle อาจดาวน์โหลดเองถ้ายอมรับ license แล้ว)
+- **Android build (เครื่องนี้, ตรวจ 2026-12-19):** มีแล้ว: JDK 17, `ANDROID_HOME`, `adb`, Platform 37.0, AVD 2 ตัว (API 36 / 36.1) · **ยังขาด:** Build-Tools **37.0.0** (มี 36.1.0, 38.0.0-rc2) และ NDK **28.2.13676358** (มี 30.0) — `./gradlew help` หยุดที่ `NDK not configured` · **ดิสก์ว่าง ~4.6 GB** ควรเคลียร์ก่อนติดตั้ง/build · หลังติดตั้ง: `android:doctor` → เปิด emulator → `android` → `android:reverse` (คำสั่งเต็มใน README)
 - **`apps/mobile` ใช้ TypeScript 6.0.3** (ตาม template RN 0.89) ขณะที่ส่วนอื่นใช้ 5.x — typecheck ผ่านทั้งคู่ (pnpm แยก version ให้)
 - **คลังคำ starter ใน mobile ซ้ำกับ `apps/server/prisma/seed.ts`** — ตอนนี้เป็นแค่ fallback สุดท้าย (โหลดจริงจาก `GET /api/vocab/pack` แล้ว)
 - **Balance (simulation 200 แมตช์/ระดับ, ผู้เล่นจำลองถูก 80% คิด 1.5–3.5s):** จบด้วย KO เกือบทั้งหมด, median 32–40s จาก 90s — ยังไม่แก้ (รอ playtest จริงก่อนแก้ GAME_DESIGN)
@@ -120,6 +122,8 @@
 
 9. **2026-12-18** — แก้ชื่อตัวละครตามภาพจริง (ดูทุกท่าแบบเต็มขนาด): 01 กินรี, 02 ทศกัณฐ์, 03 ผีกระหัง (กระด้งเป็นปีก + สาก), 04 ชาละวัน, 05 ยักษ์วัดแจ้ง*, 06 เอราวัณ, 07 กระสือ, 08 นางเงือก, 09 เปรต, 10 ผีปอบ*, 11 แม่นาค, 12 พญานาค (* = รอยืนยัน) · เพิ่ม `CharacterDefinition.floating` (`height`, `groundedPoses`) + `floatHeightFor` — กระสือลอย 0.14 ของกรอบ ทุกท่ายกเว้น `lose` (ภาพนอนกับพื้น) + ลอยขึ้นลง ±2.5% / 1.1s, เงาเล็กลงเมื่อลอย · ไม่แตะสคริปต์ generate-sprites · ผลจริง: mobile 89/89, `pnpm typecheck` 4/4, mobile lint 0 problems · **ยังไม่ได้ดูกระสือบน Simulator** (แตะเลือกตัวไม่ได้) — ตรวจระยะลอยด้วยภาพ preview ที่ใช้สูตรเดียวกับแอปแทน
 
+10. **2026-12-19** — Android readiness (ไม่แตะ game-core/server/GAME_DESIGN/`android/`, ไม่มี package ใหม่): symlink `apps/mobile/node_modules/react-native` ที่ทำมือไว้ชี้ผิด (ไป `apps/node_modules`) และ `@react-native/codegen` ไม่มี → `scripts/android.mjs link-deps` ซ่อมให้ รันซ้ำได้ และลิงก์อยู่รอดหลัง `pnpm install` · script `android` เรียก link-deps ให้ก่อนเสมอ · ตรวจแล้วไม่ต้องแก้ manifest: RN Gradle Plugin ตั้ง `usesCleartextTraffic` = true (debug) / false (release) และ debug manifest ของ RN มี `ACCESS_LOCAL_NETWORK` (Android 17) · API ใช้พอร์ต **4000** (ไม่ใช่ 3000) · ผลจริง: game-core 76/76, mobile 89/89, server 25/25, `pnpm typecheck` 4/4, mobile lint 0 problems, Metro bundle Android 2,031,779 bytes + sprite 72/72 · `android:reverse` ทดสอบกับ adb จำลองเท่านั้น · **ยังไม่ได้:** build APK, รันบน emulator/เครื่องจริง
+
 ## Next Recommended Task
 
-ยืนยันชื่อ char-05 / char-10 แล้ว Playtest จริงบน iPhone (เสียง SFX, haptics, ฟอนต์ไทย, ความลื่นของ loop 50ms) คู่กับ `pnpm dev:server` ผ่าน IP ใน LAN (ตั้งที่ ⚙️) และแก้ toolchain Android (JDK 17 + `ANDROID_HOME` + SDK 37/NDK 28.2) เพื่อ build Android — จากนั้นเริ่ม Phase 4: module `game-room` (Socket.io matchmaking + server-authoritative `submitAnswer`/`tick`) โดยใช้ guest JWT ที่แอปมีแล้วเป็น `auth.token`
+ยืนยันชื่อ char-05 / char-10 แล้ว Playtest จริงบน iPhone (เสียง SFX, haptics, ฟอนต์ไทย, ความลื่นของ loop 50ms) คู่กับ `pnpm dev:server` ผ่าน IP ใน LAN (ตั้งที่ ⚙️) และเคลียร์ดิสก์ + ติดตั้ง Build-Tools 37.0.0 / NDK 28.2.13676358 ให้ `android:doctor` ผ่าน แล้ว build Android ครั้งแรก — จากนั้นเริ่ม Phase 4: module `game-room` (Socket.io matchmaking + server-authoritative `submitAnswer`/`tick`) โดยใช้ guest JWT ที่แอปมีแล้วเป็น `auth.token`
