@@ -43,6 +43,8 @@ interface Props {
   renderHeader?: (ctx: BattleHeaderContext) => ReactNode;
   /** ปุ่มกลับไปหน้า Setup / Lobby */
   onBackToSetup?: () => void;
+  /** ปุ่มออกจากเกมบนหน้าผลแพ้ชนะ (แสดงเฉพาะ Android) */
+  onExitApp?: () => void;
   /** ตัวละครฝั่ง YOU (เลือกที่ CharacterPickerModal) */
   playerCharacterId?: CharacterId;
   /** เปิดหน้าเลือกตัวละคร (แตะตัวละครฝั่ง YOU / ปุ่มในหน้าจบเกม) — ไม่ส่ง = ปิดการแตะ */
@@ -65,6 +67,7 @@ export function BattleScreen({
   feedbackSink = noopFeedbackSink,
   renderHeader,
   onBackToSetup,
+  onExitApp,
   playerCharacterId = DEFAULT_CHARACTER_ID,
   onChangeCharacter,
   rng = Math.random,
@@ -216,6 +219,7 @@ export function BattleScreen({
         playerCharacter={playerCharacter}
         botCharacter={botCharacter}
         onChangeCharacter={onChangeCharacter}
+        onExitApp={onExitApp}
       />
     </View>
   );

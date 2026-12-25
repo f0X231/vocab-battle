@@ -44,6 +44,8 @@ interface Props {
   onEnterMatch?: () => void;
   /** ปุ่มกลับไปหน้า Setup / Lobby */
   onBackToSetup?: () => void;
+  /** ปุ่มออกจากเกมบนหน้าผลแพ้ชนะ (แสดงเฉพาะ Android) */
+  onExitApp?: () => void;
   createSocket?: CreatePvpSocket;
 }
 
@@ -57,6 +59,7 @@ export function PvpScreen({
   renderHeader,
   onEnterMatch,
   onBackToSetup,
+  onExitApp,
   createSocket,
 }: Props) {
   const insets = useSafeAreaInsets();
@@ -140,6 +143,7 @@ export function PvpScreen({
             character: getCharacterById(state.room![side].characterId),
             label: state.room![side].nickname,
           }))}
+          onExitApp={onExitApp}
         >
           <ActionButton testID="pvp-again" label="หาคู่ใหม่" onPress={findMatch} />
           <ActionButton testID="pvp-lobby" label="กลับ" variant="secondary" onPress={() => session?.backToLobby()} />

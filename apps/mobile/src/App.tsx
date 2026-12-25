@@ -13,6 +13,7 @@ import { BattleScreen, type BattleHeaderContext } from './screens/BattleScreen';
 import { PvpScreen } from './screens/PvpScreen';
 import { SetupScreen } from './screens/SetupScreen';
 import type { FetchLike } from './services/api/client';
+import { confirmExitApp } from './services/app/exitApp';
 import { loadSession } from './services/auth/guestAuth';
 import type { FeedbackDrivers } from './services/feedback';
 import type { CreatePvpSocket } from './services/pvp';
@@ -66,6 +67,7 @@ function Root({
   }, []);
   const goSetup = useCallback(() => setScreen('setup'), []);
   const goMode = useCallback((next: GameMode) => setScreen(next), []);
+  const handleExitApp = useCallback(() => confirmExitApp({ onBeforeExit: closeSheets }), [closeSheets]);
 
   const renderChrome = (
     { nextMatchVocab, matchRunning }: Pick<BattleHeaderContext, 'nextMatchVocab' | 'matchRunning'>,
@@ -110,6 +112,7 @@ function Root({
         onSelectDifficulty={difficulty.select}
         onStartSolo={() => setScreen('solo')}
         onStartPvp={() => setScreen('pvp')}
+        onExitApp={handleExitApp}
         renderHeader={() => renderChrome({ nextMatchVocab: false, matchRunning: false }, false)}
       />
     );
@@ -126,6 +129,7 @@ function Root({
         renderHeader={() => renderChrome({ nextMatchVocab: false, matchRunning: false }, true)}
         onEnterMatch={closeSheets}
         onBackToSetup={goSetup}
+        onExitApp={handleExitApp}
         createSocket={createSocket}
       />
     );
@@ -140,6 +144,7 @@ function Root({
       playerCharacterId={fighter.characterId}
       onChangeCharacter={openPicker}
       onBackToSetup={goSetup}
+      onExitApp={handleExitApp}
       renderHeader={(ctx) => renderChrome(ctx, true)}
     />
   );

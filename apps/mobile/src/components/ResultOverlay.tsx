@@ -17,6 +17,8 @@ interface Props {
   botCharacter?: CharacterDefinition;
   /** ปุ่ม "เปลี่ยนตัวละคร" ใต้ Play Again (ไม่ส่ง = ซ่อน) */
   onChangeCharacter?: () => void;
+  /** ปุ่มออกจากเกม (แสดงเฉพาะ Android) */
+  onExitApp?: () => void;
 }
 
 export const DIFFICULTIES: readonly BotDifficulty[] = ['EASY', 'NORMAL', 'HARD'];
@@ -26,7 +28,16 @@ export const DIFFICULTIES: readonly BotDifficulty[] = ['EASY', 'NORMAL', 'HARD']
  * แถว 1: เลือกความยาก (แค่เลือก ยังไม่เริ่ม) · แถว 2: ปุ่ม Play Again เต็มความกว้าง = เริ่มแมตช์ใหม่ด้วยระดับที่เลือก
  * parent ควรใส่ `key` ตามแมตช์ เพื่อรีเซ็ตตัวเลือกทุกครั้งที่จบแมตช์ใหม่
  */
-export function ResultOverlay({ match, viewer, difficulty, onPlayAgain, playerCharacter, botCharacter, onChangeCharacter }: Props) {
+export function ResultOverlay({
+  match,
+  viewer,
+  difficulty,
+  onPlayAgain,
+  playerCharacter,
+  botCharacter,
+  onChangeCharacter,
+  onExitApp,
+}: Props) {
   const [selected, setSelected] = useState<BotDifficulty>(difficulty);
   if (!match.result) return null;
   const opponent: PlayerSide = viewer === 'p1' ? 'p2' : 'p1';
@@ -38,6 +49,7 @@ export function ResultOverlay({ match, viewer, difficulty, onPlayAgain, playerCh
         { side: viewer, stats: match[viewer], character: playerCharacter, label: 'คุณ' },
         { side: opponent, stats: match[opponent], character: botCharacter, label: botCharacter ? `Bot · ${difficulty}` : 'Bot' },
       ]}
+      onExitApp={onExitApp}
     >
       <Text style={styles.sectionLabel}>ความยากของ Bot</Text>
       <View style={styles.segment} accessibilityRole="radiogroup">

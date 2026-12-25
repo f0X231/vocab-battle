@@ -6,6 +6,7 @@ import { DIFFICULTIES } from '../services/preferences/difficulty';
 import { BOT_PROFILES, type BotDifficulty } from '../store/soloBattle';
 import { colors } from '../theme';
 import { ActionButton } from '../components/ActionButton';
+import { ExitAppButton } from '../components/ExitAppButton';
 import { FighterAvatar } from '../components/fighter';
 
 interface Props {
@@ -15,6 +16,8 @@ interface Props {
   onSelectDifficulty: (d: BotDifficulty) => void;
   onStartSolo: () => void;
   onStartPvp: () => void;
+  /** ปุ่มออกจากเกม (แสดงเฉพาะ Android) */
+  onExitApp?: () => void;
   /** StatusStrip + SettingsSheet + CharacterPickerModal */
   renderHeader?: () => ReactNode;
 }
@@ -30,6 +33,7 @@ export function SetupScreen({
   onSelectDifficulty,
   onStartSolo,
   onStartPvp,
+  onExitApp,
   renderHeader,
 }: Props) {
   const insets = useSafeAreaInsets();
@@ -94,6 +98,7 @@ export function SetupScreen({
         <View style={styles.actions}>
           <ActionButton testID="start-solo" label={`Solo vs Bot · ${difficulty}`} onPress={onStartSolo} />
           <ActionButton testID="start-pvp" label="PvP 1v1 (ออนไลน์)" variant="secondary" onPress={onStartPvp} />
+          {onExitApp ? <ExitAppButton testID="setup-exit-app" onPress={onExitApp} /> : null}
         </View>
       </ScrollView>
     </View>

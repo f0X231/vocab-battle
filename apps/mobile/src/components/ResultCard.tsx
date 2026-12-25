@@ -3,6 +3,7 @@ import { Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
 import type { PlayerSide, PlayerState, PvpResult } from '@vocab-battle/game-core';
 import { fighterOutcome, resolveCharacterPose, shouldFlipSprite, type CharacterDefinition } from '../services/characters';
 import { colors } from '../theme';
+import { ExitAppButton } from './ExitAppButton';
 
 const DECIDED_BY_TH: Record<string, string> = {
   KO: 'KO',
@@ -50,6 +51,8 @@ interface Props {
   columns: readonly ResultColumn[];
   /** ปุ่มต่อจากตารางสถิติ */
   children: ReactNode;
+  /** ปุ่มออกจากเกม (แสดงเฉพาะ Android ถัดจากปุ่มเล่นใหม่/กลับหน้าหลัก) */
+  onExitApp?: () => void;
 }
 
 const ROWS: readonly [string, (s: ResultColumn['stats']) => number][] = [
@@ -59,7 +62,7 @@ const ROWS: readonly [string, (s: ResultColumn['stats']) => number][] = [
 ];
 
 /** การ์ดสรุปผลแมตช์ (Solo และ PvP) คลุมทั้งจอ — fade-in นุ่มนวลหลัง KO flash */
-export function ResultCard({ result, viewer, columns, children }: Props) {
+export function ResultCard({ result, viewer, columns, children, onExitApp }: Props) {
   const { title, detail } = resultTitle(result, viewer);
   const isKo = result.reason === 'KO' || result.reason === 'DOUBLE_KO';
   const fade = useRef(new Animated.Value(0)).current;
@@ -106,6 +109,7 @@ export function ResultCard({ result, viewer, columns, children }: Props) {
           ))}
         </View>
         {children}
+        {onExitApp ? <ExitAppButton testID="result-exit-app" onPress={onExitApp} /> : null}
       </Animated.View>
     </Animated.View>
   );
