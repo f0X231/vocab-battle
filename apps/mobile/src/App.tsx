@@ -6,15 +6,19 @@ import { ModeTabs, type GameMode } from './components/ModeTabs';
 import { SettingsSheet } from './components/SettingsSheet';
 import { StatusStrip } from './components/StatusStrip';
 import { useCharacterSelection } from './hooks/useCharacterSelection';
+import { useDifficultySelection } from './hooks/useDifficultySelection';
 import { useFeedbackPrefs } from './hooks/useFeedbackPrefs';
 import { useServerSync } from './hooks/useServerSync';
 import { BattleScreen, type BattleHeaderContext } from './screens/BattleScreen';
 import { PvpScreen } from './screens/PvpScreen';
+import { SetupScreen } from './screens/SetupScreen';
 import type { FetchLike } from './services/api/client';
 import { loadSession } from './services/auth/guestAuth';
 import type { FeedbackDrivers } from './services/feedback';
 import type { CreatePvpSocket } from './services/pvp';
 import { getAppStorage, type KeyValueStore } from './services/storage/keyValueStore';
+
+export type AppScreen = 'setup' | GameMode;
 
 export interface AppProps {
   /** inject ได้สำหรับเทส — ปกติใช้ MMKV (getAppStorage) */
@@ -23,9 +27,11 @@ export interface AppProps {
   feedbackDrivers?: FeedbackDrivers;
   autoSync?: boolean;
   createSocket?: CreatePvpSocket;
+  /** หน้าจอเริ่มต้น (default: 'setup' — เลือกตัวละคร → ความยาก → Solo/PvP) */
+  initialScreen?: AppScreen;
 }
 
-/** Root ของแอป — เข้าหน้า Solo vs Bot ตรง, สลับเป็น PvP 1v1 ที่แถบโหมด */
+/** Root ของแอป — เปิดมาที่หน้า Setup ก่อนเข้าสนาม Solo vs Bot หรือ PvP 1v1 */
 export default function App(props: AppProps) {
   return (
     <SafeAreaProvider>
@@ -35,23 +41,36 @@ export default function App(props: AppProps) {
   );
 }
 
-function Root({ store: injectedStore, fetchImpl, feedbackDrivers, autoSync = true, createSocket }: AppProps) {
+function Root({
+  store: injectedStore,
+  fetchImpl,
+  feedbackDrivers,
+  autoSync = true,
+  createSocket,
+  initialScreen = 'setup',
+}: AppProps) {
   const [store] = useState(() => injectedStore ?? getAppStorage().store);
   const server = useServerSync({ store, fetchImpl, autoSync });
   const feedback = useFeedbackPrefs(store, feedbackDrivers);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const fighter = useCharacterSelection(store);
+  const difficulty = useDifficultySelection(store);
   const [pickerOpen, setPickerOpen] = useState(false);
   const openPicker = () => setPickerOpen(true);
-  const [mode, setMode] = useState<GameMode>('solo');
+  const [screen, setScreen] = useState<AppScreen>(initialScreen);
 
   const getToken = useCallback(() => loadSession(store, server.baseUrl)?.token ?? null, [store, server.baseUrl]);
   const closeSheets = useCallback(() => {
     setSettingsOpen(false);
     setPickerOpen(false);
   }, []);
+  const goSetup = useCallback(() => setScreen('setup'), []);
+  const goMode = useCallback((next: GameMode) => setScreen(next), []);
 
-  const renderHeader = ({ nextMatchVocab, matchRunning }: Pick<BattleHeaderContext, 'nextMatchVocab' | 'matchRunning'>) => (
+  const renderChrome = (
+    { nextMatchVocab, matchRunning }: Pick<BattleHeaderContext, 'nextMatchVocab' | 'matchRunning'>,
+    showModeTabs: boolean,
+  ) => (
     <>
       <StatusStrip
         vocab={server.vocab}
@@ -64,7 +83,7 @@ function Root({ store: injectedStore, fetchImpl, feedbackDrivers, autoSync = tru
         character={fighter.character}
         onOpenCharacters={openPicker}
       />
-      <ModeTabs mode={mode} onChange={setMode} />
+      {showModeTabs && screen !== 'setup' ? <ModeTabs mode={screen} onChange={goMode} /> : null}
       <SettingsSheet
         visible={settingsOpen}
         onClose={() => setSettingsOpen(false)}
@@ -82,7 +101,21 @@ function Root({ store: injectedStore, fetchImpl, feedbackDrivers, autoSync = tru
     </>
   );
 
-  if (mode === 'pvp') {
+  if (screen === 'setup') {
+    return (
+      <SetupScreen
+        character={fighter.character}
+        onOpenCharacters={openPicker}
+        difficulty={difficulty.difficulty}
+        onSelectDifficulty={difficulty.select}
+        onStartSolo={() => setScreen('solo')}
+        onStartPvp={() => setScreen('pvp')}
+        renderHeader={() => renderChrome({ nextMatchVocab: false, matchRunning: false }, false)}
+      />
+    );
+  }
+
+  if (screen === 'pvp') {
     return (
       <PvpScreen
         server={server}
@@ -90,19 +123,24 @@ function Root({ store: injectedStore, fetchImpl, feedbackDrivers, autoSync = tru
         characterId={fighter.characterId}
         onChangeCharacter={openPicker}
         feedbackSink={feedback.sink}
-        renderHeader={() => renderHeader({ nextMatchVocab: false, matchRunning: false })}
+        renderHeader={() => renderChrome({ nextMatchVocab: false, matchRunning: false }, true)}
         onEnterMatch={closeSheets}
+        onBackToSetup={goSetup}
         createSocket={createSocket}
       />
     );
   }
+
   return (
     <BattleScreen
       vocab={server.vocab}
+      initialDifficulty={difficulty.difficulty}
+      onDifficultyChange={difficulty.select}
       feedbackSink={feedback.sink}
       playerCharacterId={fighter.characterId}
       onChangeCharacter={openPicker}
-      renderHeader={renderHeader}
+      onBackToSetup={goSetup}
+      renderHeader={(ctx) => renderChrome(ctx, true)}
     />
   );
 }

@@ -52,10 +52,10 @@ async function mount(fetchImpl: FetchLike = serverOnline, stored: Record<string,
   return { r, store, sockets, byId, has, press, textOf, fighter, json, unmount };
 }
 
-/** เปิดโหมด PvP แล้วเล่นจนถึงคำถามข้อแรก */
+/** เปิดโหมด PvP จากหน้า Setup แล้วเล่นจนถึงคำถามข้อแรก */
 async function battle(side: 'p1' | 'p2' = 'p1') {
   const t = await mount();
-  await t.press('mode-pvp');
+  await t.press('start-pvp');
   const { socket } = t.sockets[0]!;
   await act(async () => socket.open());
   await t.press('pvp-find');
@@ -87,16 +87,17 @@ const hit = (attacker: 'p1' | 'p2', comboCount: number) =>
     state: roomState('PLAYING'),
   }) as const;
 
-test('solo stays the default mode and opens no socket', async () => {
+test('setup stays the default entry screen and opens no socket', async () => {
   const t = await mount();
   expect(t.sockets).toHaveLength(0);
-  expect(t.has('choice-0')).toBe(true);
+  expect(t.has('start-solo')).toBe(true);
+  expect(t.has('start-pvp')).toBe(true);
   await t.unmount();
 });
 
 test('uses the API URL from settings, the stored token and the selected character', async () => {
   const t = await mount(serverOnline, { 'api.baseUrl': 'http://192.168.1.20:4000' });
-  await t.press('mode-pvp');
+  await t.press('start-pvp');
   expect(t.sockets).toHaveLength(1);
   const { url, token, socket } = t.sockets[0]!;
   expect(url).toBe('http://192.168.1.20:4000');
@@ -119,15 +120,15 @@ test('uses the API URL from settings, the stored token and the selected characte
 
 test('without a server session it offers login instead of connecting', async () => {
   const t = await mount(offline);
-  await t.press('mode-pvp');
+  await t.press('start-pvp');
   expect(t.sockets).toHaveLength(0);
   expect(t.has('pvp-login')).toBe(true);
   await t.unmount();
 });
 
-test('ready room and 3-second countdown, then choices unlock', async () => {
+test('ready room and 3-second countdown lock choices even if a question arrives early', async () => {
   const t = await mount();
-  await t.press('mode-pvp');
+  await t.press('start-pvp');
   const { socket } = t.sockets[0]!;
   await act(async () => socket.open());
   await t.press('pvp-find');
@@ -145,9 +146,34 @@ test('ready room and 3-second countdown, then choices unlock', async () => {
   await act(async () => socket.receive('match:start', { ...head(SERVER_T0 + 4000), state: roomState('COUNTDOWN', { startsAtMs: SERVER_T0 + 7000 }) }));
   expect(t.textOf('start-countdown')).toBe('3');
   expect(t.byId('choice-0').props.disabled).toBe(true);
+
+  // แม้คำถามมาถึงระหว่าง COUNTDOWN ปุ่มตอบยังต้องถูกล็อกจนกว่า countdown จบ
+  await act(async () => socket.receive('round:question', { ...head(SERVER_T0 + 4500), question: question(1) }));
+  expect(t.textOf('start-countdown')).toBe('3');
+  expect(t.byId('choice-0').props.disabled).toBe(true);
+
   await act(async () => jest.advanceTimersByTime(3000));
   expect(t.has('start-countdown')).toBe(false);
-  await act(async () => socket.receive('round:question', { ...head(SERVER_T0 + 7000), question: question(1) }));
+  expect(t.byId('choice-0').props.disabled).toBe(false);
+  await t.unmount();
+});
+
+test('match:resume in PLAYING skips countdown even if startsAtMs is ahead', async () => {
+  const t = await mount();
+  await t.press('start-pvp');
+  const { socket } = t.sockets[0]!;
+  await act(async () => {
+    socket.open();
+    // จำลอง clock skew ที่ทำให้ startsAtMs ดูเหมือนอยู่ข้างหน้า แต่ server อยู่ใน phase PLAYING แล้ว
+    socket.receive('match:resume', {
+      ...head(SERVER_T0 + 6000),
+      side: 'p1',
+      state: roomState('PLAYING', { startsAtMs: SERVER_T0 + 8000 }),
+      question: question(2),
+    });
+  });
+  expect(t.has('start-countdown')).toBe(false);
+  expect(t.json()).toContain('word2');
   expect(t.byId('choice-0').props.disabled).toBe(false);
   await t.unmount();
 });
@@ -249,7 +275,7 @@ test('leaving mid-match warns about the loss first', async () => {
 
 test('switching to solo or unmounting closes the socket and leaves no timers', async () => {
   const t = await mount();
-  await t.press('mode-pvp');
+  await t.press('start-pvp');
   await act(async () => t.sockets[0]!.socket.open());
   await t.press('mode-solo');
   expect(t.sockets[0]!.socket.disposed).toBe(true);

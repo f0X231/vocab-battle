@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BLOCK_WINDOW_MS } from '@vocab-battle/game-core';
 import { ActionButton } from '../components/ActionButton';
 import { BattleField } from '../components/BattleField';
+import { CountdownOverlay } from '../components/CountdownOverlay';
 import { FighterAvatar } from '../components/fighter';
 import { ResultCard } from '../components/ResultCard';
 import { noopFeedbackSink, useBattleFeedback, type FeedbackSink } from '../hooks/useBattleFeedback';
@@ -41,6 +42,8 @@ interface Props {
   renderHeader: () => ReactNode;
   /** เข้าแมตช์แล้ว: ปิดหน้าต่างที่เปิดค้าง */
   onEnterMatch?: () => void;
+  /** ปุ่มกลับไปหน้า Setup / Lobby */
+  onBackToSetup?: () => void;
   createSocket?: CreatePvpSocket;
 }
 
@@ -53,6 +56,7 @@ export function PvpScreen({
   feedbackSink = noopFeedbackSink,
   renderHeader,
   onEnterMatch,
+  onBackToSetup,
   createSocket,
 }: Props) {
   const insets = useSafeAreaInsets();
@@ -113,7 +117,18 @@ export function PvpScreen({
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 }]}>
-      {inMatch ? <MatchBar state={state} serverNowMs={serverNowMs} onLeave={confirmLeave} /> : renderHeader()}
+      {inMatch ? (
+        <MatchBar state={state} serverNowMs={serverNowMs} onLeave={confirmLeave} />
+      ) : (
+        <>
+          {renderHeader()}
+          {onBackToSetup ? (
+            <Pressable testID="pvp-back-setup" accessibilityRole="button" onPress={onBackToSetup} hitSlop={8}>
+              <Text style={styles.backText}>← หน้าหลัก</Text>
+            </Pressable>
+          ) : null}
+        </>
+      )}
       {body}
       {state.stage === 'ENDED' && state.result && state.room && (
         <ResultCard
@@ -248,7 +263,8 @@ function Battle({ state, serverNowMs: now, feedback, onPick }: BattleProps) {
   if (!room) return null;
   const me = room[ME];
   const startsIn = (room.startsAtMs ?? 0) - now;
-  const counting = state.stage === 'BATTLE' && startsIn > 0;
+  // แสดงนับถอยหลังเฉพาะ phase === COUNTDOWN เท่านั้น เพื่อให้ match:resume ใน PLAYING ข้าม countdown ทันที
+  const counting = state.stage === 'BATTLE' && room.phase === 'COUNTDOWN' && startsIn > 0;
   const attacking = room.pendingHit?.attacker === ME;
   const answer = question?.answer ?? null;
   const correctIndex = answer?.correctIndex ?? null;
@@ -269,7 +285,7 @@ function Battle({ state, serverNowMs: now, feedback, onPick }: BattleProps) {
   };
 
   return (
-    <>
+    <View style={styles.fieldWrap}>
       <BattleField
         fighters={{ p1: fighter(ME), p2: fighter(OPPONENT) }}
         now={now}
@@ -280,18 +296,12 @@ function Battle({ state, serverNowMs: now, feedback, onPick }: BattleProps) {
         feedback={feedback}
         question={question && { ...question.question, id: question.question.questionId }}
         hint={hint}
-        canAnswer={state.stage === 'BATTLE' && state.connection === 'online' && question !== null && answer === null}
+        canAnswer={state.stage === 'BATTLE' && state.connection === 'online' && !counting && question !== null && answer === null}
         onPick={onPick}
         reveal={answer && correctIndex !== null ? { correctIndex, pickedIndex: answer.choiceIndex } : null}
       />
-      {counting && (
-        <View style={styles.startOverlay} pointerEvents="none">
-          <Text testID="start-countdown" style={styles.startNumber}>
-            {seconds(startsIn)}
-          </Text>
-        </View>
-      )}
-    </>
+      {counting && <CountdownOverlay labelTestID="start-countdown" label={String(seconds(startsIn))} sublabel="PvP 1v1" />}
+    </View>
   );
 }
 
@@ -332,14 +342,6 @@ const styles = StyleSheet.create({
   banner: { flex: 1, color: colors.textDim, fontSize: 13, fontWeight: '800' },
   bannerWarn: { color: colors.hpMid },
   leave: { color: colors.incorrect, fontSize: 14, fontWeight: '800' },
-  startOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  startNumber: { color: colors.hpMid, fontSize: 120, fontWeight: '900', textShadowColor: '#000', textShadowRadius: 12 },
+  backText: { color: colors.textDim, fontSize: 13, fontWeight: '700', marginBottom: 4 },
+  fieldWrap: { flex: 1 },
 });

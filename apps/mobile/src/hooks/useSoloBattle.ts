@@ -36,17 +36,19 @@ export interface UseSoloBattleOptions {
   vocab: readonly VocabItem[];
   difficulty?: BotDifficulty;
   now?: () => number;
+  /** true = หยุด game loop ชั่วคราว (เช่น ระหว่างนับถอยหลัง 3 วิก่อนเริ่มสู้) */
+  paused?: boolean;
 }
 
 /**
  * Game loop ของ Solo vs Bot: reducer เป็น pure (store/soloBattle) — hook นี้แค่ป้อนเวลาและ input
  */
-export function useSoloBattle({ vocab, difficulty = 'NORMAL', now = defaultNow }: UseSoloBattleOptions) {
+export function useSoloBattle({ vocab, difficulty = 'NORMAL', now = defaultNow, paused = false }: UseSoloBattleOptions) {
   const [state, dispatch] = useReducer(reducer, undefined, () =>
     startSoloBattle({ vocab, nowMs: now(), seed: newSeed(), bot: BOT_PROFILES[difficulty] }),
   );
 
-  const running = state.match.result === null;
+  const running = state.match.result === null && !paused;
   useEffect(() => {
     if (!running) return;
     const id = setInterval(() => dispatch({ type: 'tick', now: now() }), TICK_MS);

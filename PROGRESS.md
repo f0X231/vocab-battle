@@ -1,7 +1,7 @@
 # PROGRESS
 
 - **Current Phase:** Phase 4 Online PvP — server + mobile client เล่นกันได้แล้ว (ทดสอบบน iOS Simulator), เหลือบันทึกผลแมตช์ + rate limit + ทดสอบเครื่องจริง 2 เครื่อง · Phase 3 เหลือ playtest และ Android build
-- **Last Updated:** 2026-12-19
+- **Last Updated:** 2026-12-25
 
 > อ่านไฟล์นี้ทุกครั้งที่เริ่ม session และอัปเดตตอนจบ (ดู skill `session-progress-sync`)
 
@@ -134,6 +134,8 @@
 12. **2026-12-19** — Phase 4 server: GAME_DESIGN §3.6 + ค่าคงที่ `PVP_*`, `game-core/pvpRoom.ts` + `pvpProtocol.ts`, module `game-room` (socket/service/queue/room/questions), Socket.io ย้ายจาก `server.ts` เป็น plugin ใน `app.ts`, devDependency `socket.io-client` · ไม่แตะ `apps/mobile` และ schema · ผลจริง: game-core 116/116, server 48/48 (17 ข้อเป็น integration ผ่าน socket จริง), mobile 89/89, `pnpm typecheck` 4/4 · smoke test `dist/server.js` + Postgres ด้วยค่า default: จับคู่ → KO 5 hit (160/220/300/360/440) แล้วลบ guest ทดสอบ 2 แถว · ไม่มี script lint ใน server/game-core/root (มีเฉพาะ mobile)
 
 13. **2026-12-19** — Phase 4 mobile client: dependency ใหม่ตัวเดียว `socket.io-client` 4.8.4 (JS ล้วน) · HP/ดาเมจ/ผลแพ้ชนะมาจาก event ทั้งหมด client ส่งแค่ `choiceIndex` · ผู้เล่นอยู่ฝั่งซ้ายเสมอ (กลับด้านใน reducer เมื่อ server ให้เป็น p2) · แยก `BattleField` / `ResultCard` ใช้ร่วมกับ Solo · ผลจริง: mobile 120/120 (ใหม่ 31), `pnpm typecheck` 4/4, mobile lint 0 problems, `android:bundle-check` ผ่าน (sprite 72/72) · E2E ด้วย session ของ mobile 2 ตัวกับ server + Postgres จริง (KO, WRONG, หลุดแล้ว resume ข้อเดิม, rematch, forfeit) ผ่าน · ดูหน้าจอบน iOS Simulator ตั้งแต่หาคู่จนจบแมตช์โดยให้โค้ดชั่วคราวกดแทน (คืนค่าแล้ว) · ยังไม่ได้ทดสอบ: การแตะจริง, เครื่องจริง, Android build · ไม่แตะ `android/`, game-core, server, GAME_DESIGN
+
+14. **2026-12-25** — Pre-Battle Setup Flow & 3-Second Countdown (ไม่แตะ `android/`, `GAME_DESIGN.md`, Prisma schema, `game-core`, `apps/server`; ไม่มี native package ใหม่): เพิ่มหน้า `SetupScreen` เป็นหน้าแรก (`CharacterPickerModal` 12 ตัวรวมกระสือลอยฟ้า/ขุนช้าง + พรีวิวตัวละคร + เลือกระดับความยาก `EASY`/`NORMAL`/`HARD` บันทึกลง MMKV ผ่าน `services/preferences/difficulty.ts` & `hooks/useDifficultySelection.ts` + ปุ่ม `Solo vs Bot` / `PvP 1v1` โดยคงปุ่ม `⚙️` และ `StatusStrip` ไว้) · เพิ่ม `CountdownOverlay` ใช้ร่วมกันทั้ง Solo (`3 → 2 → 1 → FIGHT!`, หยุด game loop ด้วย `paused` ใน `useSoloBattle` และล็อกปุ่มตอบจนครบ 3 วิ + คงเวลา 90s เต็มเมื่อเริ่มสู้) และ PvP (`counting` ผูกกับ `room.phase === 'COUNTDOWN'`, ล็อก `canAnswer` ระหว่างนับถอยหลังแม้คำถามมาก่อนเวลา, และรองรับ `match:resume` ใน `PLAYING` ข้าม countdown ทันทีแม้ clock skew) · แก้/เพิ่มเทสใน `App.test.tsx` และ `PvpScreen.test.tsx` · ผลจริง: mobile **123/123 (10 suites)**, `pnpm typecheck` **4/4**, mobile lint **0 problems**, `android:bundle-check` ผ่าน (JS 2,249,816 bytes · sprite 72/72 · ไม่มีไฟล์ค้างใน `android/app/src/main`)
 
 ## Next Recommended Task
 
