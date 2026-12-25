@@ -12,7 +12,7 @@ import {
   type FighterOutcome,
 } from '../../services/characters';
 import type { FighterAnim } from '../../store/soloBattle';
-import { colors, sideColor } from '../../theme';
+import { colors } from '../../theme';
 
 export interface FighterAvatarProps {
   side: PlayerSide;
@@ -144,7 +144,7 @@ export function FighterAvatar({
           ]);
           break;
         case 'ko':
-          anim = Animated.parallel([...settle([x, opacity]), t(x, -14 * dir, 300), t(opacity, 0.9, 300)]);
+          anim = Animated.parallel([...settle([x, opacity]), t(x, -22 * dir, 360), t(opacity, 0.55, 520)]);
           break;
         case 'idle':
         default:
@@ -211,15 +211,17 @@ export function FighterAvatar({
           style={[
             styles.shield,
             {
-              width: size * 0.2,
-              height: size * 0.5,
-              borderColor: sideColor(side),
-              bottom: size * 0.06,
+              width: size * 0.24,
+              height: size * 0.54,
+              borderColor: colors.p1,
+              bottom: size * 0.05,
             },
-            dir > 0 ? [styles.shieldFacingRight, { right: size * 0.1 }] : [styles.shieldFacingLeft, { left: size * 0.1 }],
-            { opacity: shield, transform: [{ scale: Animated.add(0.85, Animated.multiply(shield, 0.15)) }] },
+            dir > 0 ? [styles.shieldFacingRight, { right: size * 0.08 }] : [styles.shieldFacingLeft, { left: size * 0.08 }],
+            { opacity: shield, transform: [{ scale: Animated.add(0.82, Animated.multiply(shield, 0.22)) }] },
           ]}
-        />
+        >
+          <View style={[styles.shieldInner, dir > 0 ? styles.shieldFacingRight : styles.shieldFacingLeft]} />
+        </Animated.View>
       </Animated.View>
     </View>
   );
@@ -236,7 +238,8 @@ const styles = StyleSheet.create({
   shown: { opacity: 1 },
   hidden: { opacity: 0 },
   flashTint: { tintColor: colors.damage },
-  shield: { position: 'absolute', borderWidth: 4, backgroundColor: 'rgba(255,209,102,0.18)' },
+  shield: { position: 'absolute', borderWidth: 4, backgroundColor: 'rgba(76, 201, 240, 0.22)', overflow: 'hidden' },
+  shieldInner: { flex: 1, margin: 3, borderWidth: 2, borderColor: colors.block, backgroundColor: 'rgba(255, 209, 102, 0.22)' },
   // โล่ครึ่งวงรีหันออกไปทางคู่ต่อสู้
   shieldFacingRight: { borderTopRightRadius: 999, borderBottomRightRadius: 999 },
   shieldFacingLeft: { borderTopLeftRadius: 999, borderBottomLeftRadius: 999 },

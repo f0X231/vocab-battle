@@ -44,6 +44,8 @@ export interface LoggedFeedbackEvent {
 
 export type PopupTone = 'damage' | 'block' | 'combo' | 'wrong';
 
+export type ImpactKind = 'hit' | 'block' | 'ko';
+
 export interface Popup {
   /** แสดงเหนือ fighter ฝั่งไหน */
   side: PlayerSide;

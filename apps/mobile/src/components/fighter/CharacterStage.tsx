@@ -57,7 +57,7 @@ export function CharacterStage({ side, animState, popups, characterId, isComboAt
         />
       </View>
       {popups.map((p, i) => (
-        <DamagePopup key={p.id} text={p.text} tone={p.tone} offset={-10 - (i % 3) * 26} />
+        <DamagePopup key={p.id} text={p.text} tone={p.tone} comboCount={p.comboCount} offset={-10 - (i % 3) * 26} />
       ))}
     </>
   );

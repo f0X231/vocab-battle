@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
-import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import type { PendingHit, PlayerSide, PlayerState, PvpResult } from '@vocab-battle/game-core';
-import type { ActivePopup } from '../hooks/useBattleFeedback';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import type { ActivePopup, ImpactBurst } from '../hooks/useBattleFeedback';
 import { fighterOutcome, type CharacterDefinition } from '../services/characters';
 import type { FighterAnim } from '../store/soloBattle';
 import { colors } from '../theme';
+import { BattleVfxOverlay } from './BattleVfxOverlay';
 import { BlockWindowBar } from './BlockWindowBar';
 import { ChoiceGrid } from './ChoiceGrid';
 import { CharacterStage, arenaFloorFor, fighterSizeFor } from './fighter';
@@ -38,7 +39,13 @@ interface Props {
   remainingMs: number;
   pendingHit: Pick<PendingHit, 'attacker' | 'startedAtMs' | 'resolvesAtMs'> | null;
   result: PvpResult | null;
-  feedback: { popups: readonly ActivePopup[]; anims: Record<PlayerSide, FighterAnim>; attackCombo: Record<PlayerSide, number> };
+  feedback: {
+    popups: readonly ActivePopup[];
+    anims: Record<PlayerSide, FighterAnim>;
+    attackCombo: Record<PlayerSide, number>;
+    impact?: ImpactBurst | null;
+    koFlash?: boolean;
+  };
   question: FieldQuestion | null;
   hint: string;
   canAnswer: boolean;
@@ -62,6 +69,44 @@ export function BattleField({
   reveal,
 }: Props) {
   const [arena, setArena] = useState({ size: 140, floor: 6 });
+  const shakeX = useRef(new Animated.Value(0)).current;
+  const shakeY = useRef(new Animated.Value(0)).current;
+
+  const impact = feedback.impact ?? null;
+  const koFlash = feedback.koFlash ?? false;
+
+  // Micro hit-stop / screen shake เฉพาะ HIT และ KO (throttled จาก useBattleFeedback)
+  useEffect(() => {
+    if (!impact || impact.kind === 'block') return;
+    const isKo = impact.kind === 'ko';
+    const mag = isKo ? 11 : 4 + Math.min(4, Math.max(0, impact.comboCount - 1)) * 1.5;
+    const step = (dx: number, dy: number, ms: number) =>
+      Animated.parallel([
+        Animated.timing(shakeX, { toValue: dx, duration: ms, useNativeDriver: true }),
+        Animated.timing(shakeY, { toValue: dy, duration: ms, useNativeDriver: true }),
+      ]);
+    const seq = isKo
+      ? Animated.sequence([
+          step(-mag, mag * 0.4, 35),
+          step(mag, -mag * 0.4, 40),
+          step(-mag * 0.7, mag * 0.2, 45),
+          step(mag * 0.5, -mag * 0.2, 45),
+          step(-mag * 0.25, 0, 45),
+          step(0, 0, 60),
+        ])
+      : Animated.sequence([
+          step(-mag, mag * 0.25, 28),
+          step(mag, -mag * 0.25, 32),
+          step(-mag * 0.4, 0, 32),
+          step(0, 0, 40),
+        ]);
+    seq.start();
+    return () => {
+      seq.stop();
+      shakeX.setValue(0);
+      shakeY.setValue(0);
+    };
+  }, [impact, shakeX, shakeY]);
   const onArenaLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
     const next = { size: fighterSizeFor(width, height), floor: arenaFloorFor(width, height) };
@@ -99,12 +144,24 @@ export function BattleField({
         {hud('p2')}
       </View>
 
-      <View style={[styles.arena, { paddingBottom: arena.floor }]} onLayout={onArenaLayout}>
+      <Animated.View
+        style={[
+          styles.arena,
+          { paddingBottom: arena.floor, transform: [{ translateX: shakeX }, { translateY: shakeY }] },
+        ]}
+        onLayout={onArenaLayout}
+      >
         {stage('p1')}
         <Text style={styles.vs}>VS</Text>
         {stage('p2')}
         <View style={[styles.floor, { bottom: arena.floor }]} pointerEvents="none" />
-      </View>
+        <BattleVfxOverlay
+          anims={feedback.anims}
+          attackCombo={feedback.attackCombo}
+          impact={impact}
+          koFlash={koFlash}
+        />
+      </Animated.View>
 
       <BlockWindowBar pending={pendingHit} now={now} viewer="p1" />
 

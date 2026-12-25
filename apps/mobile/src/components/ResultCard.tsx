@@ -1,5 +1,5 @@
-import React, { type ReactNode } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef, type ReactNode } from 'react';
+import { Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
 import type { PlayerSide, PlayerState, PvpResult } from '@vocab-battle/game-core';
 import { fighterOutcome, resolveCharacterPose, shouldFlipSprite, type CharacterDefinition } from '../services/characters';
 import { colors } from '../theme';
@@ -58,12 +58,33 @@ const ROWS: readonly [string, (s: ResultColumn['stats']) => number][] = [
   ['ตอบถูก', (s) => s.correctCount],
 ];
 
-/** การ์ดสรุปผลแมตช์ (Solo และ PvP) คลุมทั้งจอ */
+/** การ์ดสรุปผลแมตช์ (Solo และ PvP) คลุมทั้งจอ — fade-in นุ่มนวลหลัง KO flash */
 export function ResultCard({ result, viewer, columns, children }: Props) {
   const { title, detail } = resultTitle(result, viewer);
+  const isKo = result.reason === 'KO' || result.reason === 'DOUBLE_KO';
+  const fade = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const anim = Animated.timing(fade, {
+      toValue: 1,
+      duration: isKo ? 620 : 180,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: true,
+    });
+    anim.start();
+    return () => anim.stop();
+  }, [fade, isKo]);
+
+  const cardOpacity = isKo
+    ? fade.interpolate({ inputRange: [0, 0.42, 1], outputRange: [0, 0.06, 1] })
+    : fade;
+  const cardScale = isKo
+    ? fade.interpolate({ inputRange: [0, 0.42, 1], outputRange: [0.92, 0.94, 1] })
+    : fade.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] });
+
   return (
-    <View style={styles.backdrop}>
-      <View style={styles.card}>
+    <Animated.View style={[styles.backdrop, { opacity: cardOpacity }]}>
+      <Animated.View style={[styles.card, { transform: [{ scale: cardScale }] }]}>
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.detail}>{detail}</Text>
         <View style={styles.table}>
@@ -85,8 +106,8 @@ export function ResultCard({ result, viewer, columns, children }: Props) {
           ))}
         </View>
         {children}
-      </View>
-    </View>
+      </Animated.View>
+    </Animated.View>
   );
 }
 
