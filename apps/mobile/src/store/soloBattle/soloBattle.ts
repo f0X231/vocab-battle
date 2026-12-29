@@ -10,7 +10,7 @@ import {
   type PlayerSide,
   type Rng,
 } from '@vocab-battle/game-core';
-import type { VocabItem } from '../../services/vocab';
+import { startLevelForDifficulty, type VocabItem } from '../../services/vocab';
 import { maybeCounter, planBotAnswer, type BotPlan, type BotProfile } from './bot';
 import { createDeck, drawQuestion, type DeckState, type Question } from './questionDeck';
 
@@ -74,12 +74,13 @@ function withRng<T>(s: SoloBattleState, fn: (rng: Rng) => T): [T, number] {
 
 export function startSoloBattle({ vocab, nowMs, seed, bot, matchConfig }: StartOptions): SoloBattleState {
   const rng = createSeededRng(seed);
-  let deck = createDeck(vocab);
+  let deck = createDeck(vocab, bot.difficulty);
   const match = createMatchState(nowMs, matchConfig);
+  const startLevel = startLevelForDifficulty(bot.difficulty);
 
-  const p1 = drawQuestion(deck, PLAYER, match.p1.currentLevel, rng);
+  const p1 = drawQuestion(deck, PLAYER, startLevel, rng);
   deck = p1.deck;
-  const p2 = drawQuestion(deck, BOT, match.p2.currentLevel, rng);
+  const p2 = drawQuestion(deck, BOT, startLevel, rng);
   deck = p2.deck;
 
   return {

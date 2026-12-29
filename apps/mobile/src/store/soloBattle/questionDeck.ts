@@ -7,7 +7,12 @@ import {
   type Rng,
   type VocabCandidate,
 } from '@vocab-battle/game-core';
-import type { VocabItem } from '../../services/vocab';
+import {
+  clampLevelToDifficulty,
+  filterVocabByDifficulty,
+  type VocabDifficulty,
+  type VocabItem,
+} from '../../services/vocab';
 
 /** คำถาม 1 ข้อของผู้เล่นฝั่งหนึ่ง (Grid 2×2) */
 export interface Question {
@@ -24,17 +29,20 @@ export interface Question {
 /** state ของกองคำถาม (immutable) — คิวอิสระของแต่ละฝั่ง */
 export interface DeckState {
   pool: readonly VocabItem[];
+  /** ความยากที่เลือก (undefined = ใช้ได้ทุกระดับ A1–C1) */
+  difficulty?: VocabDifficulty;
   /** vocab id ที่เพิ่งถามไปของแต่ละฝั่ง (กันคำซ้ำติดกัน) */
   recent: Record<PlayerSide, readonly string[]>;
   issued: number;
 }
 
-/** จำคำล่าสุดกี่คำต่อฝั่ง (แต่ละกลุ่ม level มี 16 คำใน starter) */
-export const RECENT_WINDOW = 8;
+/** จำคำล่าสุดกี่คำต่อฝั่ง (แต่ละระดับมี 48 คำ = 4 POS × 12 คำ) */
+export const RECENT_WINDOW = 16;
 
-export function createDeck(pool: readonly VocabItem[]): DeckState {
+export function createDeck(pool: readonly VocabItem[], difficulty?: VocabDifficulty): DeckState {
   if (pool.length === 0) throw new Error('Vocabulary pool is empty');
-  return { pool, recent: { p1: [], p2: [] }, issued: 0 };
+  const scopedPool = difficulty ? filterVocabByDifficulty(pool, difficulty) : pool;
+  return { pool: scopedPool, ...(difficulty ? { difficulty } : {}), recent: { p1: [], p2: [] }, issued: 0 };
 }
 
 /** หาคำในระดับที่ใกล้ที่สุด ถ้าระดับที่ขอไม่มีคำเลย (คลังที่โหลดจาก server อาจไม่ครบ) */
@@ -65,7 +73,8 @@ export function drawQuestion(
   level: number,
   rng: Rng,
 ): { deck: DeckState; question: Question } {
-  const atLevel = wordsNearLevel(deck.pool, level);
+  const targetLevel = deck.difficulty ? clampLevelToDifficulty(level, deck.difficulty) : level;
+  const atLevel = wordsNearLevel(deck.pool, targetLevel);
   const recent = new Set(deck.recent[side]);
   const fresh = atLevel.filter((v) => !recent.has(v.id));
   const candidates = fresh.length > 0 ? fresh : atLevel;

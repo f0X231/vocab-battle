@@ -3,7 +3,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { CharacterDefinition } from '../services/characters';
 import { DIFFICULTIES } from '../services/preferences/difficulty';
-import { BOT_PROFILES, type BotDifficulty } from '../store/soloBattle';
+import { DIFFICULTY_META } from '../services/vocab';
+import { type BotDifficulty } from '../store/soloBattle';
 import { colors } from '../theme';
 import { ActionButton } from '../components/ActionButton';
 import { ExitAppButton } from '../components/ExitAppButton';
@@ -86,7 +87,10 @@ export function SetupScreen({
                     {d}
                   </Text>
                   <Text style={[styles.segSub, active && styles.segSubActive]} numberOfLines={1} adjustsFontSizeToFit>
-                    {BOT_PROFILES[d].name}
+                    {DIFFICULTY_META[d].tierLabel}
+                  </Text>
+                  <Text style={[styles.segDesc, active && styles.segDescActive]} numberOfLines={1} adjustsFontSizeToFit>
+                    {DIFFICULTY_META[d].shortDesc}
                   </Text>
                 </Pressable>
               );
@@ -155,8 +159,10 @@ const styles = StyleSheet.create({
   segBtnActive: { backgroundColor: colors.choice, borderColor: colors.p1 },
   segText: { color: colors.textDim, fontSize: 15, fontWeight: '900', letterSpacing: 0.5 },
   segTextActive: { color: colors.text },
-  segSub: { color: colors.disabled, fontSize: 10, marginTop: 2 },
+  segSub: { color: colors.disabled, fontSize: 10, fontWeight: '700', marginTop: 2 },
   segSubActive: { color: colors.p1 },
+  segDesc: { color: colors.textDim, fontSize: 9, marginTop: 1 },
+  segDescActive: { color: colors.text },
   actions: { gap: 4 },
   pressed: { opacity: 0.8 },
 });

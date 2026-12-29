@@ -1,5 +1,10 @@
 import { BLOCK_WINDOW_MS, MATCH_DURATION_SEC, MAX_HP, WRONG_LOCKOUT_MS, createSeededRng } from '@vocab-battle/game-core';
-import { STARTER_VOCAB } from '../../../services/vocab';
+import {
+  DIFFICULTY_LEVEL_RANGES,
+  STARTER_VOCAB,
+  filterVocabByDifficulty,
+  startLevelForDifficulty,
+} from '../../../services/vocab';
 import {
   BOT_PROFILES,
   type BotProfile,
@@ -17,8 +22,8 @@ import {
 } from '..';
 
 const T0 = 10_000;
-/** bot ที่ไม่ตอบเลย — ใช้ทดสอบฝั่งผู้เล่นแบบ deterministic */
-const IDLE_BOT: BotProfile = { ...BOT_PROFILES.NORMAL, minDelayMs: 1e9, maxDelayMs: 1e9, counterChance: 0 };
+/** bot ที่ไม่ตอบเลย — ใช้ทดสอบฝั่งผู้เล่นแบบ deterministic (เริ่มที่ L1) */
+const IDLE_BOT: BotProfile = { ...BOT_PROFILES.EASY, minDelayMs: 1e9, maxDelayMs: 1e9, counterChance: 0 };
 
 const start = (bot: BotProfile = IDLE_BOT, seed = 42) => startSoloBattle({ vocab: STARTER_VOCAB, nowMs: T0, seed, bot });
 const correctOf = (s: SoloBattleState) => s.active.p1.question.correctIndex;
@@ -32,16 +37,49 @@ function landPlayerHit(s: SoloBattleState, t: number) {
 }
 
 describe('starter vocab', () => {
-  it('has 80 words = 5 levels × 4 POS × 4, unique ids and unique meanings per (level, POS)', () => {
-    expect(STARTER_VOCAB).toHaveLength(80);
-    expect(new Set(STARTER_VOCAB.map((v) => v.id)).size).toBe(80);
+  it('has 240 words = 5 levels × 4 POS × 12, unique ids, unique wordEn across levels, and unique meanings per (level, POS)', () => {
+    expect(STARTER_VOCAB).toHaveLength(240);
+    expect(new Set(STARTER_VOCAB.map((v) => v.id)).size).toBe(240);
+    expect(new Set(STARTER_VOCAB.map((v) => v.wordEn.toLowerCase())).size).toBe(240);
     const groups = new Map<string, Set<string>>();
     for (const v of STARTER_VOCAB) {
       const key = `${v.difficultyLevel}-${v.partOfSpeech}`;
       groups.set(key, (groups.get(key) ?? new Set()).add(v.meaningTh));
     }
     expect(groups.size).toBe(20);
-    for (const meanings of groups.values()) expect(meanings.size).toBe(4);
+    for (const meanings of groups.values()) expect(meanings.size).toBe(12);
+  });
+});
+
+describe('difficulty filtering', () => {
+  it.each([
+    ['EASY', 1, 1, 2],
+    ['NORMAL', 2, 2, 4],
+    ['HARD', 4, 4, 5],
+  ] as const)('%s starts at L%i and keeps drawn questions within L%i..L%i', (diff, expectedStart, minL, maxL) => {
+    expect(startLevelForDifficulty(diff)).toBe(expectedStart);
+    expect(DIFFICULTY_LEVEL_RANGES[diff]).toEqual([minL, maxL]);
+
+    const s = startSoloBattle({ vocab: STARTER_VOCAB, nowMs: T0, seed: 11, bot: BOT_PROFILES[diff] });
+    expect(s.active.p1.question.level).toBe(expectedStart);
+
+    const rng = createSeededRng(77);
+    let deck = createDeck(STARTER_VOCAB, diff);
+    for (const reqLevel of [1, 2, 3, 4, 5]) {
+      for (let i = 0; i < 6; i++) {
+        const r = drawQuestion(deck, 'p1', reqLevel, rng);
+        deck = r.deck;
+        expect(r.question.level).toBeGreaterThanOrEqual(minL);
+        expect(r.question.level).toBeLessThanOrEqual(maxL);
+        expect(r.question.choices).toHaveLength(4);
+        expect(new Set(r.question.choices).size).toBe(4);
+      }
+    }
+  });
+
+  it('falls back to full pool if a small custom pack has fewer than minItems in range', () => {
+    const small = STARTER_VOCAB.filter((v) => v.difficultyLevel === 1).slice(0, 6);
+    expect(filterVocabByDifficulty(small, 'HARD')).toBe(small);
   });
 });
 

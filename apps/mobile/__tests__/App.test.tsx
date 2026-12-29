@@ -139,7 +139,7 @@ test('offline: plays Solo vs Bot on bundled vocab, game loop runs and cleans up'
   });
   expect(json().match(/"testID":"choice-\d"/g)).toHaveLength(4);
   expect(json()).toContain('YOU');
-  expect(json()).toContain('Bundled · 80 คำ');
+  expect(json()).toContain('Bundled · 240 คำ');
   expect(json()).toContain('👤 offline');
   await ReactTestRenderer.act(() => {
     renderer.unmount();
@@ -152,7 +152,7 @@ test('online: guest login + live vocab replace the untouched first match', async
   await ReactTestRenderer.act(async () => {
     jest.advanceTimersByTime(3100);
   });
-  expect(json()).toContain('Server · live · 80 คำ');
+  expect(json()).toContain('Server · live · 240 คำ');
   expect(json()).toContain('👤 Guest-TEST');
   expect(json()).not.toContain('ใช้แมตช์หน้า');
   await ReactTestRenderer.act(() => {

@@ -192,7 +192,7 @@ describe('vocab pack: parse + playable', () => {
     // 4 NOUN level 1 ใช้ได้ (ต่างมีตัวหลอก 3) + 1 VERB โดด ๆ ใช้ไม่ได้
     const nouns = STARTER_VOCAB.filter((v) => v.partOfSpeech === 'NOUN' && v.difficultyLevel === 1);
     const lonelyVerb = STARTER_VOCAB.find((v) => v.partOfSpeech === 'VERB')!;
-    expect(nouns).toHaveLength(4);
+    expect(nouns).toHaveLength(12);
     expect(playableVocab([...nouns, lonelyVerb]).map((v) => v.id)).toEqual(nouns.map((v) => v.id));
   });
 });
@@ -207,7 +207,7 @@ describe('vocab pack: sync, cache and fallback', () => {
 
     expect(calls[0]!.url).toBe(`${BASE}/api/vocab/pack`);
     expect(info).toMatchObject({ origin: 'live', version: 'abc123def4567890', fetchedAt: '2026-12-17T10:00:00.000Z' });
-    expect(info.items).toHaveLength(80);
+    expect(info.items).toHaveLength(240);
     expect(info.error).toBeUndefined();
 
     const next = initialVocab(store);
@@ -223,7 +223,7 @@ describe('vocab pack: sync, cache and fallback', () => {
     const down = fakeFetch(new TypeError('Network request failed'));
     const info = await syncVocabPack(createApiClient({ baseUrl: BASE, fetchImpl: down.impl }), store, { now });
     expect(info).toMatchObject({ origin: 'cached', version: 'abc123def4567890', error: 'ต่อ server ไม่ได้' });
-    expect(info.items).toHaveLength(80);
+    expect(info.items).toHaveLength(240);
   });
 
   it('server down and no cache → bundled starter vocab with error', async () => {

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { MatchState, PlayerSide } from '@vocab-battle/game-core';
 import type { CharacterDefinition } from '../services/characters';
+import { DIFFICULTY_META } from '../services/vocab';
 import { BOT_PROFILES, type BotDifficulty } from '../store/soloBattle';
 import { colors } from '../theme';
 import { ResultCard } from './ResultCard';
@@ -68,7 +69,7 @@ export function ResultOverlay({
                 {d}
               </Text>
               <Text style={[styles.segSub, active && styles.segSubActive]} numberOfLines={1} adjustsFontSizeToFit>
-                {BOT_PROFILES[d].name}
+                {`${DIFFICULTY_META[d].tierLabel} · ${DIFFICULTY_META[d].shortDesc}`}
               </Text>
             </Pressable>
           );
