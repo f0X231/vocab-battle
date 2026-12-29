@@ -68,7 +68,7 @@ test('setup screen: shows character preview, 12-char picker (incl. Krasue & Khun
   expect(t.textOf('setup-character-name')).toBe('กินรี');
 
   await t.press('setup-character');
-  expect(t.renderer.root.findAllByProps({ accessibilityRole: 'radio' }).filter((n) => typeof n.type === 'string').length).toBe(15); // 12 chars + 3 difficulties
+  expect(t.renderer.root.findAllByProps({ accessibilityRole: 'radio' }).filter((n) => typeof n.type === 'string').length).toBe(17); // 12 chars + 5 difficulties
   expect(t.has('pick-char-07')).toBe(true); // กระสือ
   expect(t.has('pick-char-10')).toBe(true); // ขุนช้าง
 
@@ -76,14 +76,14 @@ test('setup screen: shows character preview, 12-char picker (incl. Krasue & Khun
   expect(t.store.getString('character.selectedId')).toBe('char-07');
   expect(t.textOf('setup-character-name')).toBe('กระสือ');
 
-  await t.press('setup-difficulty-HARD');
-  expect(t.store.getString('battle.difficulty')).toBe('HARD');
+  await t.press('setup-difficulty-VERY_HARD');
+  expect(t.store.getString('battle.difficulty')).toBe('VERY_HARD');
   await ReactTestRenderer.act(() => t.renderer.unmount());
 
   // เปิดแอปใหม่ด้วย storage เดิม → จำทั้งตัวละครและความยาก
   const t2 = await mount(offline, t.store);
   expect(t2.textOf('setup-character-name')).toBe('กระสือ');
-  expect(t2.byId('setup-difficulty-HARD').props.accessibilityState.selected).toBe(true);
+  expect(t2.byId('setup-difficulty-VERY_HARD').props.accessibilityState.selected).toBe(true);
   await ReactTestRenderer.act(() => t2.renderer.unmount());
 });
 

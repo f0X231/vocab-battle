@@ -29,7 +29,7 @@ describe('ResultOverlay', () => {
   it('row 1 = 3 difficulty options (current one selected), row 2 = one Play Again', async () => {
     const { r, byId } = await render(finished(), 'NORMAL');
     const json = JSON.stringify(r.toJSON());
-    expect(json.match(/"accessibilityRole":"radio"/g)).toHaveLength(3);
+    expect(json.match(/"accessibilityRole":"radio"/g)).toHaveLength(5);
     expect(json.match(/"accessibilityRole":"button"/g)).toHaveLength(1);
     expect(byId('difficulty-NORMAL').props.accessibilityState).toMatchObject({ selected: true });
     expect(byId('difficulty-EASY').props.accessibilityState).toMatchObject({ selected: false });
@@ -71,7 +71,7 @@ describe('ResultOverlay', () => {
       );
     });
     const json = JSON.stringify(r.toJSON());
-    expect(json.match(/"accessibilityRole":"radio"/g)).toHaveLength(3);
+    expect(json.match(/"accessibilityRole":"radio"/g)).toHaveLength(5);
     expect(json.match(/"accessibilityRole":"button"/g)).toHaveLength(2);
     expect(json).toContain('ทศกัณฐ์');
     expect(json).toContain('เปรต');

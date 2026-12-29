@@ -1,13 +1,17 @@
 import type { FastifyInstance } from 'fastify';
+import { loadFallbackVocabRows } from './vocab.fallback';
 import { createVocabRepository } from './vocab.repository';
 import { PackQuery, QuestionQuery } from './vocab.schema';
 import { createVocabService } from './vocab.service';
 
 /** prefix: /api/vocab — public read-only */
 export async function vocabRoutes(app: FastifyInstance) {
-  const service = createVocabService(createVocabRepository(app.prisma));
+  const service = createVocabService(createVocabRepository(app.prisma), undefined, {
+    fallbackRows: () => loadFallbackVocabRows(),
+    onFallback: (err) => app.log.warn({ err }, 'DB unavailable — serving vocab from 5,000-word JSON fallback'),
+  });
 
-  // GET /api/vocab/pack?level=1 — คลังคำสำหรับ mobile cache ลง OP-SQLite (Offline/Solo)
+  // GET /api/vocab/pack?level=1..5 — คลังคำสำหรับ mobile cache (Offline/Solo)
   app.get('/pack', async (request) => {
     const { level } = PackQuery.parse(request.query);
     return service.getPack(level);

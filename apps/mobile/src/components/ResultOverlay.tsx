@@ -22,7 +22,7 @@ interface Props {
   onExitApp?: () => void;
 }
 
-export const DIFFICULTIES: readonly BotDifficulty[] = ['EASY', 'NORMAL', 'HARD'];
+export const DIFFICULTIES: readonly BotDifficulty[] = ['VERY_EASY', 'EASY', 'NORMAL', 'HARD', 'VERY_HARD'];
 
 /**
  * หน้าสรุปผลเมื่อจบแมตช์
@@ -52,7 +52,7 @@ export function ResultOverlay({
       ]}
       onExitApp={onExitApp}
     >
-      <Text style={styles.sectionLabel}>ความยากของ Bot</Text>
+      <Text style={styles.sectionLabel}>ความยากของ Bot ({DIFFICULTY_META[selected].tierLabel} · {DIFFICULTY_META[selected].shortDesc})</Text>
       <View style={styles.segment} accessibilityRole="radiogroup">
         {DIFFICULTIES.map((d) => {
           const active = d === selected;
@@ -66,10 +66,10 @@ export function ResultOverlay({
               style={({ pressed }) => [styles.segBtn, active && styles.segBtnActive, pressed && styles.pressed]}
             >
               <Text style={[styles.segText, active && styles.segTextActive]} numberOfLines={1} adjustsFontSizeToFit>
-                {d}
+                {DIFFICULTY_META[d].tierLabel}
               </Text>
               <Text style={[styles.segSub, active && styles.segSubActive]} numberOfLines={1} adjustsFontSizeToFit>
-                {`${DIFFICULTY_META[d].tierLabel} · ${DIFFICULTY_META[d].shortDesc}`}
+                {DIFFICULTY_META[d].shortLabel}
               </Text>
             </Pressable>
           );

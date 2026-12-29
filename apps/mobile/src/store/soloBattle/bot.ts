@@ -1,10 +1,10 @@
 import { randomInt, type Rng } from '@vocab-battle/game-core';
 import type { Question } from './questionDeck';
 
-export type BotDifficulty = 'EASY' | 'NORMAL' | 'HARD';
+export type BotDifficulty = 'VERY_EASY' | 'EASY' | 'NORMAL' | 'HARD' | 'VERY_HARD';
 
 /**
- * พฤติกรรม Bot — เป็นค่าฝั่ง client เท่านั้น ไม่ใช่กติกาเกม (กติกาอยู่ใน game-core)
+ * พฤติกรรม Bot 5 ระดับ — เป็นค่าฝั่ง client เท่านั้น ไม่ใช่กติกาเกม (กติกาอยู่ใน game-core)
  * ปรับได้อิสระระหว่าง playtest
  */
 export interface BotProfile {
@@ -26,41 +26,65 @@ export interface BotProfile {
 }
 
 export const BOT_PROFILES: Record<BotDifficulty, BotProfile> = {
+  VERY_EASY: {
+    difficulty: 'VERY_EASY',
+    name: 'Novice Bot',
+    baseAccuracy: 0.62,
+    accuracyDropPerLevel: 0.1,
+    minAccuracy: 0.25,
+    maxAccuracy: 0.9,
+    minDelayMs: 3400,
+    maxDelayMs: 4800,
+    counterChance: 0.08,
+    counterDelayMs: [360, 580],
+  },
   EASY: {
     difficulty: 'EASY',
     name: 'Rookie Bot',
-    baseAccuracy: 0.75,
-    accuracyDropPerLevel: 0.1,
+    baseAccuracy: 0.72,
+    accuracyDropPerLevel: 0.09,
     minAccuracy: 0.3,
-    maxAccuracy: 0.95,
+    maxAccuracy: 0.92,
     minDelayMs: 3000,
-    maxDelayMs: 4200,
+    maxDelayMs: 4300,
     counterChance: 0.15,
     counterDelayMs: [300, 560],
   },
   NORMAL: {
     difficulty: 'NORMAL',
     name: 'Battle Bot',
-    baseAccuracy: 0.85,
+    baseAccuracy: 0.82,
     accuracyDropPerLevel: 0.08,
     minAccuracy: 0.4,
     maxAccuracy: 0.95,
     minDelayMs: 2400,
-    maxDelayMs: 4200,
+    maxDelayMs: 4000,
     counterChance: 0.3,
-    counterDelayMs: [200, 520],
+    counterDelayMs: [220, 520],
   },
   HARD: {
     difficulty: 'HARD',
-    name: 'Champion Bot',
-    baseAccuracy: 0.95,
-    accuracyDropPerLevel: 0.05,
-    minAccuracy: 0.6,
-    maxAccuracy: 0.98,
-    minDelayMs: 1800,
-    maxDelayMs: 3200,
-    counterChance: 0.5,
-    counterDelayMs: [150, 480],
+    name: 'Master Bot',
+    baseAccuracy: 0.9,
+    accuracyDropPerLevel: 0.06,
+    minAccuracy: 0.55,
+    maxAccuracy: 0.97,
+    minDelayMs: 1900,
+    maxDelayMs: 3300,
+    counterChance: 0.45,
+    counterDelayMs: [160, 490],
+  },
+  VERY_HARD: {
+    difficulty: 'VERY_HARD',
+    name: 'Legend Bot',
+    baseAccuracy: 0.96,
+    accuracyDropPerLevel: 0.04,
+    minAccuracy: 0.68,
+    maxAccuracy: 0.99,
+    minDelayMs: 1500,
+    maxDelayMs: 2800,
+    counterChance: 0.58,
+    counterDelayMs: [130, 450],
   },
 };
 

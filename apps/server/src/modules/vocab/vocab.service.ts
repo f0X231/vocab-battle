@@ -20,10 +20,41 @@ const toCandidate = (v: VocabRow): VocabCandidate => ({
   difficultyLevel: v.difficultyLevel,
 });
 
-export function createVocabService(repo: VocabRepository, makeRng: () => Rng = () => createSeededRng(cryptoRandomInt(2 ** 31))) {
+export interface VocabServiceOptions {
+  /** fallback เมื่อ DB ล่ม — คืนคลังคำสำรอง (กรองตาม level ได้) */
+  fallbackRows?: () => VocabRow[];
+  onFallback?: (err: unknown) => void;
+}
+
+export function createVocabService(
+  repo: VocabRepository,
+  makeRng: () => Rng = () => createSeededRng(cryptoRandomInt(2 ** 31)),
+  opts: VocabServiceOptions = {},
+) {
+  async function listWithFallback(level?: number): Promise<VocabRow[]> {
+    try {
+      return await repo.list(level);
+    } catch (err) {
+      if (!opts.fallbackRows) throw err;
+      opts.onFallback?.(err);
+      const rows = opts.fallbackRows();
+      return level === undefined ? rows : rows.filter((r) => r.difficultyLevel === level);
+    }
+  }
+
+  async function listRangeWithFallback(min: number, max: number): Promise<VocabRow[]> {
+    try {
+      return await repo.listInLevelRange(min, max);
+    } catch (err) {
+      if (!opts.fallbackRows) throw err;
+      opts.onFallback?.(err);
+      return opts.fallbackRows().filter((r) => r.difficultyLevel >= min && r.difficultyLevel <= max);
+    }
+  }
+
   return {
     async getPack(level?: number): Promise<VocabPack> {
-      const rows = await repo.list(level);
+      const rows = await listWithFallback(level);
       const items = rows.map((v) => ({
         id: v.id,
         wordEn: v.wordEn,
@@ -49,7 +80,7 @@ export function createVocabService(repo: VocabRepository, makeRng: () => Rng = (
      * โหมด PvP จริงส่งคำถามผ่าน Socket.io `round:question` และไม่ส่งเฉลยให้ client
      */
     async getQuestion({ level, excludeIds }: QuestionQuery): Promise<QuestionPreview> {
-      const pool = await repo.listInLevelRange(
+      const pool = await listRangeWithFallback(
         Math.max(MIN_DIFFICULTY, level - 1),
         Math.min(MAX_DIFFICULTY, level + 1),
       );

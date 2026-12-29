@@ -1,5 +1,6 @@
 import { createSeededRng } from '@vocab-battle/game-core';
 import { describe, expect, it } from 'vitest';
+import { loadFallbackVocabRows } from './vocab.fallback';
 import type { VocabRepository, VocabRow } from './vocab.repository';
 import { QuestionQuery } from './vocab.schema';
 import { createVocabService } from './vocab.service';
@@ -76,5 +77,40 @@ describe('vocab service', () => {
       statusCode: 503,
       code: 'INSUFFICIENT_DISTRACTORS',
     });
+  });
+
+  it('5,000-word JSON fallback: exact distribution, unique words, and serves pack/question when DB fails', async () => {
+    const fallback = loadFallbackVocabRows();
+    expect(fallback).toHaveLength(5000);
+    expect(new Set(fallback.map((r) => r.wordEn.toLowerCase())).size).toBe(5000);
+    for (let level = 1; level <= 5; level++) {
+      expect(fallback.filter((r) => r.difficultyLevel === level)).toHaveLength(1000);
+    }
+
+    const brokenRepo: VocabRepository = {
+      list: async () => {
+        throw new Error('DB down');
+      },
+      listInLevelRange: async () => {
+        throw new Error('DB down');
+      },
+    };
+    let fellBack = 0;
+    const resilient = createVocabService(brokenRepo, () => createSeededRng(42), {
+      fallbackRows: () => fallback,
+      onFallback: () => {
+        fellBack += 1;
+      },
+    });
+
+    const pack = await resilient.getPack(5);
+    expect(pack.count).toBe(1000);
+    expect(pack.items.every((i) => i.difficultyLevel === 5)).toBe(true);
+
+    const q = await resilient.getQuestion({ level: 4, excludeIds: [] });
+    expect(q.difficultyLevel).toBe(4);
+    expect(q.choices).toHaveLength(4);
+    expect(new Set(q.choices).size).toBe(4);
+    expect(fellBack).toBe(2);
   });
 });

@@ -23,7 +23,7 @@ import {
 
 const T0 = 10_000;
 /** bot ที่ไม่ตอบเลย — ใช้ทดสอบฝั่งผู้เล่นแบบ deterministic (เริ่มที่ L1) */
-const IDLE_BOT: BotProfile = { ...BOT_PROFILES.EASY, minDelayMs: 1e9, maxDelayMs: 1e9, counterChance: 0 };
+const IDLE_BOT: BotProfile = { ...BOT_PROFILES.VERY_EASY, minDelayMs: 1e9, maxDelayMs: 1e9, counterChance: 0 };
 
 const start = (bot: BotProfile = IDLE_BOT, seed = 42) => startSoloBattle({ vocab: STARTER_VOCAB, nowMs: T0, seed, bot });
 const correctOf = (s: SoloBattleState) => s.active.p1.question.correctIndex;
@@ -51,11 +51,13 @@ describe('starter vocab', () => {
   });
 });
 
-describe('difficulty filtering', () => {
+describe('difficulty filtering (5 tiers)', () => {
   it.each([
-    ['EASY', 1, 1, 2],
-    ['NORMAL', 2, 2, 4],
-    ['HARD', 4, 4, 5],
+    ['VERY_EASY', 1, 1, 1],
+    ['EASY', 2, 2, 2],
+    ['NORMAL', 3, 3, 3],
+    ['HARD', 4, 4, 4],
+    ['VERY_HARD', 5, 5, 5],
   ] as const)('%s starts at L%i and keeps drawn questions within L%i..L%i', (diff, expectedStart, minL, maxL) => {
     expect(startLevelForDifficulty(diff)).toBe(expectedStart);
     expect(DIFFICULTY_LEVEL_RANGES[diff]).toEqual([minL, maxL]);
@@ -79,7 +81,7 @@ describe('difficulty filtering', () => {
 
   it('falls back to full pool if a small custom pack has fewer than minItems in range', () => {
     const small = STARTER_VOCAB.filter((v) => v.difficultyLevel === 1).slice(0, 6);
-    expect(filterVocabByDifficulty(small, 'HARD')).toBe(small);
+    expect(filterVocabByDifficulty(small, 'VERY_HARD')).toBe(small);
   });
 });
 
@@ -155,7 +157,7 @@ describe('bot controller', () => {
 
 describe('solo battle flow (game-core state machine)', () => {
   it('start: fresh match, both sides have a level-1 question, bot has a plan', () => {
-    const s = start(BOT_PROFILES.NORMAL);
+    const s = start(BOT_PROFILES.VERY_EASY);
     expect(s.match.p1.hp).toBe(MAX_HP);
     expect(s.match.endsAtMs).toBe(T0 + MATCH_DURATION_SEC * 1000);
     expect(s.active.p1.question.level).toBe(1);
@@ -182,8 +184,8 @@ describe('solo battle flow (game-core state machine)', () => {
     s = landPlayerHit(s, T0 + 3000);
     expect(s.match.p2.hp).toBe(MAX_HP - 160 - 220);
     expect(s.log.at(-1)?.event).toMatchObject({ type: 'HIT', damage: 220, label: '2 HIT', comboCount: 2 });
-    expect(s.match.p1.currentLevel).toBe(2); // ไต่ระดับทุก 2 combo
-    expect(s.active.p1.question.level).toBe(2);
+    expect(s.match.p1.currentLevel).toBe(2); // game-core ไต่ระดับทุก 2 combo
+    expect(s.active.p1.question.level).toBe(1); // deck ของ VERY_EASY คงคำศัพท์ไว้ที่ L1 (disjoint)
   });
 
   it('wrong answer: WRONG + lockout, answer revealed until lockout ends, then a new question', () => {
@@ -221,7 +223,7 @@ describe('solo battle flow (game-core state machine)', () => {
   });
 
   it('player can BLOCK the bot attack within the window; bot hit lands if the player is late', () => {
-    const sure = { ...BOT_PROFILES.NORMAL, baseAccuracy: 1, minAccuracy: 1, maxAccuracy: 1, counterChance: 0 };
+    const sure = { ...BOT_PROFILES.VERY_EASY, baseAccuracy: 1, minAccuracy: 1, maxAccuracy: 1, counterChance: 0 };
     let s = start(sure);
     const botAt = s.botPlan!.atMs;
     s = stepSoloBattle(s, botAt);

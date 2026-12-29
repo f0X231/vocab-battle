@@ -68,9 +68,9 @@ export function SetupScreen({
           </View>
         </Pressable>
 
-        {/* เลือกระดับความยาก (บันทึกลง MMKV ใช้เป็นค่าเริ่มต้นรอบถัดไป) */}
+        {/* เลือกระดับความยาก 5 ระดับ (บันทึกลง MMKV ใช้เป็นค่าเริ่มต้นรอบถัดไป) */}
         <View style={styles.section}>
-          <Text style={styles.sectionLabel}>ระดับความยาก (Solo Bot)</Text>
+          <Text style={styles.sectionLabel}>ระดับความยาก (Solo Bot · 5 ระดับ)</Text>
           <View style={styles.segment} accessibilityRole="radiogroup">
             {DIFFICULTIES.map((d) => {
               const active = d === difficulty;
@@ -80,14 +80,15 @@ export function SetupScreen({
                   testID={`setup-difficulty-${d}`}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: active, checked: active }}
+                  accessibilityLabel={`${d} ${DIFFICULTY_META[d].longDesc}`}
                   onPress={() => onSelectDifficulty(d)}
                   style={({ pressed }) => [styles.segBtn, active && styles.segBtnActive, pressed && styles.pressed]}
                 >
                   <Text style={[styles.segText, active && styles.segTextActive]} numberOfLines={1} adjustsFontSizeToFit>
-                    {d}
+                    {DIFFICULTY_META[d].tierLabel}
                   </Text>
                   <Text style={[styles.segSub, active && styles.segSubActive]} numberOfLines={1} adjustsFontSizeToFit>
-                    {DIFFICULTY_META[d].tierLabel}
+                    {DIFFICULTY_META[d].shortLabel}
                   </Text>
                   <Text style={[styles.segDesc, active && styles.segDescActive]} numberOfLines={1} adjustsFontSizeToFit>
                     {DIFFICULTY_META[d].shortDesc}
@@ -96,6 +97,9 @@ export function SetupScreen({
               );
             })}
           </View>
+          <Text testID="setup-difficulty-desc" style={styles.tierDesc}>
+            {DIFFICULTY_META[difficulty].longDesc}
+          </Text>
         </View>
 
         {/* ปุ่มเริ่มโหมดเกม */}
@@ -145,24 +149,25 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   sectionLabel: { color: colors.textDim, fontSize: 12, fontWeight: '700', marginBottom: 8 },
-  segment: { flexDirection: 'row', gap: 6, padding: 4, borderRadius: 12, backgroundColor: colors.bg },
+  segment: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 12, backgroundColor: colors.bg },
   segBtn: {
     flex: 1,
     minWidth: 0,
-    paddingVertical: 10,
-    paddingHorizontal: 4,
+    paddingVertical: 8,
+    paddingHorizontal: 2,
     borderRadius: 10,
     alignItems: 'center',
     borderWidth: 1,
     borderColor: 'transparent',
   },
   segBtnActive: { backgroundColor: colors.choice, borderColor: colors.p1 },
-  segText: { color: colors.textDim, fontSize: 15, fontWeight: '900', letterSpacing: 0.5 },
+  segText: { color: colors.textDim, fontSize: 14, fontWeight: '900', letterSpacing: 0.3 },
   segTextActive: { color: colors.text },
-  segSub: { color: colors.disabled, fontSize: 10, fontWeight: '700', marginTop: 2 },
+  segSub: { color: colors.disabled, fontSize: 9, fontWeight: '800', marginTop: 1 },
   segSubActive: { color: colors.p1 },
   segDesc: { color: colors.textDim, fontSize: 9, marginTop: 1 },
   segDescActive: { color: colors.text },
+  tierDesc: { color: colors.textDim, fontSize: 11, fontWeight: '600', textAlign: 'center', marginTop: 8 },
   actions: { gap: 4 },
   pressed: { opacity: 0.8 },
 });
